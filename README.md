@@ -1,0 +1,108 @@
+# Expedition 33 Inventory Checker
+
+Pemeriksa inventaris lokal untuk **Clair Obscur: Expedition 33**. Aplikasi membaca properti `InventoryItems` dari file save GVAS, lalu mencocokkan ID dengan katalog collectible yang sudah disaring. Aplikasi ini hanya membaca file. Aplikasi tidak mengubah atau menyimpan ulang save.
+
+> File save diproses di browsermu dan tidak diunggah ke mana pun.
+
+## Cara pakai
+
+1. Buka `index.html` langsung di browser modern, atau jalankan melalui server lokal statis.
+2. Cari file save PC di lokasi berikut:
+
+   ```text
+   %LOCALAPPDATA%\Sandfall\Saved\SaveGames\<SteamID>\EXPEDITION_0.sav
+   ```
+
+3. **Salin** file save ke folder lain terlebih dahulu. Pilih salinannya di aplikasi. Jangan pindahkan atau mengedit file asli.
+4. Setelah file dipilih, aplikasi membaca `InventoryItems` di browser dan menampilkan jumlah dimiliki, belum dimiliki, ID tidak dikenal, serta item yang belum memiliki ID internal.
+5. Pilih kategori untuk membuka tab **Belum dimiliki** atau **Sudah dimiliki**. Gunakan pencarian dan filter. Daftar belum dimiliki dapat disalin atau diunduh.
+6. Tombol **Cari cara dapat** membuka sumber checklist kategori di tab baru. Catatan cara mendapatkan belum diisi. Panel catatan spoiler akan tetap tertutup jika nanti datanya ditambahkan.
+
+Aplikasi tidak memerlukan akun, server backend, atau koneksi internet untuk membaca file dan menghitung inventaris. Koneksi internet hanya diperlukan jika pengguna sendiri membuka tautan sumber eksternal. Font memakai font sistem.
+
+## Lokasi file save
+
+Lokasi umum save PC:
+
+```text
+%LOCALAPPDATA%\Sandfall\Saved\SaveGames\<SteamID>\EXPEDITION_0.sav
+```
+
+Folder `<SteamID>` berbeda pada setiap instalasi. Buat salinan sebelum menggunakannya. Jangan memindahkan, mengunggah, atau membagikan save asli untuk memakai aplikasi ini.
+
+## Kategori yang dapat diperiksa
+
+Aplikasi mencocokkan ID secara persis terhadap properti `InventoryItems` untuk kategori berikut:
+
+- Pictos
+- Weapon
+- Haircut
+- Outfit
+- Journal
+- Music Record
+- Quest Item
+
+Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapon Baguette NG+ dan enam Anniversary Haircuts ditampilkan sebagai unresolved, bukan dimasukkan ke penyebut ID yang sudah terpetakan.
+
+## Kategori dan status yang tidak dapat diperiksa
+
+- **Tint:** daftar upgrade ditampilkan sebagai referensi. ID kepemilikannya tidak memiliki pemetaan `InventoryItems` yang tervalidasi.
+- **Boss dan lokasi:** tidak disimpulkan sebagai dimiliki atau belum dimiliki dari `InventoryItems`. Properti tersebut bukan bukti penyelesaian boss atau kunjungan lokasi.
+- **ID tidak dikenal:** ID di save yang tidak cocok dengan katalog collectible maupun daftar definisi yang dikeluarkan. ID tersebut tidak otomatis dianggap collectible.
+- **Item dikeluarkan:** definisi teknis seperti placeholder, test, hidden flag, counter, atau entri non-collectible disimpan terpisah dengan alasan dan sumber.
+
+## Batasan data
+
+1. Katalog bisa tertinggal dari patch game berikutnya. Snapshot DataTable yang menjadi dasar pemetaan bertanggal 18 Desember 2025. Referensi checklist kategori mencatat pemeriksaan terhadap patch 1.5.6 pada 10 Desember 2026.
+2. Tint, boss, dan lokasi tidak dapat diverifikasi melalui `InventoryItems` dengan pemetaan yang tersedia.
+3. Tujuh item belum memiliki ID internal yang dapat dipastikan: Baguette NG+ dan enam Anniversary Haircuts.
+4. Kategori Weapon dan Haircut memiliki item checklist yang ID-nya belum terpetakan. Total pada kartu progres hanya menghitung ID yang sudah tervalidasi.
+5. Daftar item yang dikeluarkan adalah keputusan cakupan katalog saat snapshot dibuat. Pengecualian dari denominator bukan klaim bahwa suatu definisi mustahil muncul dalam semua konteks game.
+6. `data/howto.js` sengaja kosong. Aplikasi tidak menebak lokasi, boss, syarat, atau cara memperoleh item. Jika catatan ditambahkan, sertakan sumber dan tingkat keyakinannya.
+
+## Menjalankan secara lokal
+
+Cara paling sederhana adalah membuka `index.html` langsung. Semua script dan data dimuat melalui path relatif menggunakan elemen `<script src>`, bukan `fetch()`.
+
+Alternatifnya, dari direktori repo:
+
+```bash
+python -m http.server 8000
+```
+
+Kemudian buka `http://localhost:8000`.
+
+## Mengaktifkan GitHub Pages
+
+1. Buat repository publik di GitHub.
+2. Salin seluruh isi repo ini ke root branch `main`.
+3. Buka **Settings → Pages**.
+4. Pilih **GitHub Actions** sebagai deployment source.
+5. Push commit ke branch `main`. Workflow `.github/workflows/pages.yml` akan menerbitkan isi root repo tanpa langkah build.
+6. Buka URL Pages yang diberikan GitHub.
+
+Tidak ada framework, bundler, atau build step.
+
+## Memperbarui data
+
+1. Periksa sumber yang dicantumkan di [DATA-SOURCES.md](DATA-SOURCES.md).
+2. Perbarui `data/catalog.js` dengan skema `window.E33_CATALOG` dan `data/excluded.js` dengan skema `window.E33_EXCLUDED`.
+3. Pastikan setiap item collectible memiliki ID, kategori, dan `source` yang menuju checklist kategori yang benar. Simpan sumber pemetaan teknis pada `mapping_source`.
+4. Masukkan item yang ID-nya belum terbukti ke `unresolved_items`. Jangan membuat ID pengganti.
+5. Jangan memasukkan snapshot inventory, nama file save, nama akun, SteamID, atau progres pemain ke file publik.
+6. Perbarui tanggal snapshot dan catatan lisensi di `DATA-SOURCES.md`.
+7. Uji dengan save lokal. Jangan menambahkan file save atau hasil audit pribadi ke repository.
+
+## Privasi
+
+- File diproses di browser pengguna melalui File API.
+- Tidak ada upload, `fetch`, analytics, tracker, CDN logika, atau backend.
+- Aplikasi tidak menulis, memodifikasi, maupun mengekspor ulang file save.
+- Salin/unduh hanya berlaku untuk daftar teks item yang belum dimiliki, bukan untuk file save.
+- Jangan commit file `.sav`, laporan inventaris pribadi, atau hasil pengujian yang berisi data save.
+
+## Lisensi dan status proyek
+
+Kode aplikasi dilisensikan di bawah MIT. Lisensi kode tidak memberikan hak atas merek dagang, aset, musik, karakter, atau konten game. Data katalog merupakan ringkasan fakta item dan ID dengan atribusi sumber; lisensi masing-masing sumber pihak ketiga perlu diperiksa pada repositori atau situs asal sebelum redistribusi lebih lanjut.
+
+**Proyek penggemar tidak resmi. Tidak berafiliasi dengan Sandfall Interactive atau Kepler Interactive. Clair Obscur: Expedition 33 adalah merek dagang pemiliknya.**

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1B3A4B">
+  <meta name="description" content="Pemeriksa inventaris lokal untuk Clair Obscur: Expedition 33. File save diproses di browser, tanpa diunggah.">
+  <title>Inventaris Ekspedisi | Expedition 33 Inventory Checker</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/parser.js"></script>
+  <script defer src="data/catalog.js"></script>
+  <script defer src="data/excluded.js"></script>
+  <script defer src="data/howto.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke isi</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="identity">
+        <svg class="expedition-mark" viewBox="0 0 64 72" role="img" aria-label="Lambang ekspedisi buatan penggemar">
+          <path d="M8 5h48v61H8z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M16 13h32v46H16z" fill="none" stroke="currentColor" stroke-width="1"/>
+          <path d="M22 20h20v34H22z" fill="currentColor" opacity=".13"/>
+          <path d="M22 20h20M22 54h20M32 20v34" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M32 25l12 6-12 6-12-6z" fill="#FDC82F" stroke="#FDC82F" stroke-width="1"/>
+          <path d="M32 37v12" stroke="#FDC82F" stroke-width="2"/>
+        </svg>
+        <div>
+          <p class="eyebrow">CATATAN PERJALANAN · ARSIP PENGGEMAR</p>
+          <h1>Inventaris <span>Ekspedisi</span></h1>
+          <p class="masthead-subtitle">Pemeriksa koleksi untuk Clair Obscur: Expedition 33</p>
+        </div>
+      </div>
+      <p class="edition-mark">FIELD REGISTER<br><span>NO. 033 / E33</span></p>
+    </div>
+    <div class="gold-rule" aria-hidden="true"><span></span><span></span><span></span></div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="intro-grid" aria-labelledby="intro-title">
+      <div class="intro-copy">
+        <p class="chapter-kicker"><span>I</span> SEBELUM BERANGKAT</p>
+        <h2 id="intro-title">Periksa isi<br><em>ransel ekspedisi.</em></h2>
+        <p class="intro-text">Pilih salinan file save untuk melihat barang yang sudah ditemukan dan yang masih perlu dicari. Tidak ada progres yang ditampilkan sebelum file dipilih.</p>
+        <div class="privacy-note">
+          <span class="privacy-seal" aria-hidden="true">◎</span>
+          <p>File save diproses di browsermu dan tidak diunggah ke mana pun.</p>
+        </div>
+      </div>
+
+      <div class="upload-card" id="dropzone">
+        <div class="paper-corner" aria-hidden="true"></div>
+        <p class="upload-overline">LEMBAR INVENTARIS</p>
+        <div class="upload-symbol" aria-hidden="true">
+          <svg viewBox="0 0 72 72">
+            <path d="M12 57V15h31l17 17v25z" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M43 15v18h17M23 45h26M23 52h18" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M36 25v16m-7-9 7-7 7 7" fill="none" stroke="#F4736A" stroke-width="2.5" stroke-linecap="square"/>
+          </svg>
+        </div>
+        <h3>Pilih file save</h3>
+        <p class="upload-copy">Gunakan salinan file <code>.sav</code> dari komputermu. File asli tetap di tempatnya.</p>
+        <input class="visually-hidden" id="saveInput" type="file" accept=".sav,application/octet-stream" aria-label="Pilih file save Expedition 33">
+        <button class="button button-primary" id="chooseBtn" type="button">Pilih file .sav</button>
+        <p class="drop-hint">atau seret file ke area ini</p>
+        <p class="upload-footnote">PEMBACAAN LOKAL · HANYA BACA · TANPA UNGGAH</p>
+      </div>
+    </section>
+
+    <div class="status-line" id="status" role="status" aria-live="polite" aria-atomic="true">
+      <span class="status-mark" aria-hidden="true"></span>
+      <span>Belum ada save. Pilih file .sav untuk membuka inventaris.</span>
+    </div>
+
+    <section class="workspace" id="workspace" hidden>
+      <section class="summary-section" aria-labelledby="summary-title">
+        <div class="section-heading">
+          <div>
+            <p class="chapter-kicker"><span>II</span> REKAP PERLENGKAPAN</p>
+            <h2 id="summary-title">Yang sudah tercatat</h2>
+          </div>
+          <p class="section-aside" id="catalogStamp">Katalog collectible tervalidasi</p>
+        </div>
+        <div class="totals-strip" id="totalsStrip"></div>
+        <div class="category-grid" id="categoryGrid" aria-label="Progres per kategori"></div>
+        <p class="category-footnote">Angka total memakai ID collectible yang sudah dipetakan ke InventoryItems. Item unresolved ditampilkan terpisah dan tidak dipaksakan masuk ke penyebut.</p>
+      </section>
+
+      <section class="collection-section" aria-labelledby="collection-title">
+        <div class="section-heading section-heading-ornament">
+          <div>
+            <p class="chapter-kicker"><span>III</span> DAFTAR KOLEKSI</p>
+            <h2 id="collection-title">Pilih satu kategori</h2>
+          </div>
+          <div class="tally-stamp" aria-hidden="true"><span>FIELD</span><b>33</b><span>NOTES</span></div>
+        </div>
+        <div class="category-tabs" id="categoryTabs" role="group" aria-label="Pilih kategori item"></div>
+
+        <div class="collection-panel">
+          <div class="collection-heading">
+            <div>
+              <p class="panel-overline" id="selectedCategoryLabel">PICTOS</p>
+              <h3 id="selectedCategoryTitle">Pictos</h3>
+              <p class="collection-count" id="selectedCategoryCount"></p>
+            </div>
+            <div class="collection-actions">
+              <button class="spoiler-toggle" id="hideSpoilersBtn" type="button" aria-pressed="true">Sembunyikan spoiler: aktif</button>
+              <button class="button button-secondary button-small" id="copyMissingBtn" type="button">Salin daftar belum dimiliki</button>
+              <button class="button button-secondary button-small" id="downloadMissingBtn" type="button">Unduh daftar belum dimiliki</button>
+            </div>
+          </div>
+
+          <div class="list-toolbar" id="listToolbar">
+            <div class="status-tabs" role="group" aria-label="Filter status kepemilikan">
+              <button class="status-tab is-active" id="missingTab" type="button" aria-pressed="true">Belum dimiliki <span id="missingTabCount">0</span></button>
+              <button class="status-tab" id="ownedTab" type="button" aria-pressed="false">Sudah dimiliki <span id="ownedTabCount">0</span></button>
+            </div>
+            <div class="list-filters">
+              <label class="search-field" for="searchInput">
+                <span class="search-label">Cari item</span>
+                <input id="searchInput" type="search" placeholder="Nama atau ID item" autocomplete="off">
+              </label>
+              <label class="check-filter" for="missableOnly">
+                <input id="missableOnly" type="checkbox">
+                <span>Hanya yang bisa terlewat</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="item-list" id="itemList" aria-live="polite" aria-relevant="additions text"></div>
+          <div class="noncheckable-panel" id="tintPanel" hidden></div>
+        </div>
+      </section>
+
+      <section class="audit-section" aria-labelledby="audit-title">
+        <div class="section-heading">
+          <div>
+            <p class="chapter-kicker"><span>IV</span> CATATAN PEMERIKSAAN</p>
+            <h2 id="audit-title">Yang belum terpetakan</h2>
+          </div>
+          <p class="section-aside">Data teknis, bukan item yang otomatis bisa diperoleh.</p>
+        </div>
+        <div class="audit-grid">
+          <article class="audit-card">
+            <div class="audit-card-head"><h3>ID tidak dikenal</h3><span class="audit-number" id="unknownCount">0</span></div>
+            <p>ID yang ditemukan di save tetapi tidak ada di katalog collectible maupun daftar pengecualian.</p>
+            <div class="audit-list" id="unknownList"></div>
+          </article>
+          <article class="audit-card">
+            <div class="audit-card-head"><h3>Item dengan ID belum ditemukan</h3><span class="audit-number" id="unresolvedCount">7</span></div>
+            <p>Item tercatat pada checklist, tetapi ID internalnya belum dapat dipastikan.</p>
+            <div class="audit-list" id="unresolvedList"></div>
+          </article>
+        </div>
+
+        <details class="excluded-details">
+          <summary><span>Daftar definisi yang dikeluarkan</span><span class="summary-count" id="excludedCount">172 entri</span></summary>
+          <div class="excluded-tools">
+            <label for="excludedSearch">Cari ID atau alasan</label>
+            <input id="excludedSearch" type="search" placeholder="Cari definisi yang dikeluarkan">
+            <label for="excludedCategory">Kategori</label>
+            <select id="excludedCategory">
+              <option value="all">Semua kategori</option>
+              <option value="pictos">Pictos</option>
+              <option value="weapon">Weapon</option>
+              <option value="haircut">Haircut</option>
+              <option value="outfit">Outfit</option>
+              <option value="journal">Journal</option>
+              <option value="music_record">Music Record</option>
+              <option value="quest_item">Quest Item</option>
+            </select>
+          </div>
+          <div class="excluded-list" id="excludedList"></div>
+        </details>
+
+        <div class="scope-note">
+          <p class="scope-title">Di luar pembacaan InventoryItems</p>
+          <div class="scope-tags"><span>TINT · TIDAK BISA DICEK</span><span>BOSS · TIDAK BISA DICEK</span><span>LOKASI · TIDAK BISA DICEK</span></div>
+          <p>Tint, boss, dan lokasi tidak dapat dinyatakan dimiliki atau belum dimiliki hanya dari properti InventoryItems. Tint ditampilkan sebagai daftar referensi terpisah. Boss dan lokasi tidak diberi angka progres.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="before-upload" id="beforeUpload" aria-label="Menunggu file save">
+      <div class="empty-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p>Halaman inventaris masih kosong.</p>
+      <span>Pilih file save untuk mulai menghitung koleksimu.</span>
+    </section>
+
+    <noscript><p class="noscript-note">Aplikasi ini membutuhkan JavaScript lokal untuk membaca katalog dan memeriksa file save.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-title">ARSIP EKSPEDISI · CATATAN PENGGEMAR</p>
+      <p>Proyek penggemar tidak resmi. Tidak berafiliasi dengan Sandfall Interactive atau Kepler Interactive. Clair Obscur: Expedition 33 adalah merek dagang pemiliknya.</p>
+      <p class="footer-small">Aplikasi hanya membaca data save di browser. Tidak ada fitur untuk mengubah atau menyimpan ulang file save.</p>
+    </div>
+  </footer>
+</body>
+</html>
