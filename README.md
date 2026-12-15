@@ -58,7 +58,7 @@ Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapo
 3. Tujuh item belum memiliki ID internal yang dapat dipastikan: Baguette NG+ dan enam Anniversary Haircuts.
 4. Kategori Weapon dan Haircut memiliki item checklist yang ID-nya belum terpetakan. Total pada kartu progres hanya menghitung ID yang sudah tervalidasi.
 5. Daftar item yang dikeluarkan adalah keputusan cakupan katalog saat snapshot dibuat. Pengecualian dari denominator bukan klaim bahwa suatu definisi mustahil muncul dalam semua konteks game.
-6. `data/howto.js` sengaja kosong. Aplikasi tidak menebak lokasi, boss, syarat, atau cara memperoleh item. Jika catatan ditambahkan, sertakan sumber dan tingkat keyakinannya.
+6. Catatan cara mendapatkan item ada di `data/pictos_howto.js` (baru kategori Pictos; kategori lain menampilkan "Belum ada info" dan tautan sumber). Aplikasi tidak menebak lokasi, boss, atau syarat. Setiap catatan membawa sumber dan tingkat keyakinan. Untuk menambah kategori, buat file `data/<kategori>_howto.js` dengan format yang sama lalu tambahkan satu baris `<script defer src=...>` di `index.html`.
 
 ## Menjalankan secara lokal
 
