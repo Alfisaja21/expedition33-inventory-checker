@@ -44,6 +44,29 @@ Dokumen ini mencatat sumber yang dipakai untuk pemetaan ID, nama item, kategori,
 | [UseClear – Expedition 33 Checklist](https://www.useclear.com/list/clair-obscur-expedition-33-checklist/) | Perbandingan dengan target checklist yang lebih lama. Bukan satu-satunya dasar penetapan denominator. |
 | [Steam – Official Announcements](https://steamcommunity.com/app/1903340/announcements/) | Pengumuman resmi dan konteks pembaruan Anniversary. |
 
+
+## Statistik dan pasif Pictos serta Weapon
+
+| Data | Sumber | Keterangan |
+|---|---|---|
+| Statistik, efek Lumina, dan biaya Lumina untuk 210 Pictos | [DwarfDog CO33-Picto-Tracker](https://github.com/DwarfDog/CO33-Picto-Tracker/blob/master/js/datas/skills-data.js) | Dataset versi **2026.02.25**, game version **1.5.0**. Lisensi MIT; salinan notice ada di `licenses/DwarfDog-Picto-Tracker-MIT.txt`. Dataset menyatakan 194 nama terjemahan terkonfirmasi dan 16 terjemahan turunan. Level pengukuran stat tidak disertakan, sehingga UI tidak mengklaim nilai tersebut sebagai Level 1 atau Level 33. |
+| Power maksimum, elemen, scaling pada level yang dicatat, dan pasif Weapon level 4/10/20 | [GameFAQs – Items Guide](https://gamefaqs.gamespot.com/ps5/469495-clair-obscur-expedition-33/faqs/82352/items) | Guide item versi 1.01 diperbarui **2026-12-01**. Deskripsi pasif diringkas ulang dalam Bahasa Indonesia, bukan disalin verbatim. |
+| Scaling maksimum Weapon | [Game8 – All Weapons](https://game8.co/games/Clair-Obscur-Expedition-33/archives/515747) | Tabel scaling maksimum digunakan sebagai scaling Level 33. Tabel ini mencakup 115 senjata; Cannaro belum tercantum di tabel yang digunakan. |
+| Pasif Choralim | [GameFAQs – Weapons Guide](https://gamefaqs.gamespot.com/ps5/469495-clair-obscur-expedition-33/faqs/81883/weapons) | Dipakai karena Choralim tidak tercantum pada guide item 2026-12-01. Power dan scaling maksimum Choralim diambil dari Game8. |
+| Power, scaling karakter, dan pasif Baguette NG+ | [Game8 – Baguette Guide](https://game8.co/games/Clair-Obscur-Expedition-33/archives/520971) | Baguette ditampilkan sebagai kartu khusus di luar 116 ID Weapon yang dapat diperiksa. Game8 dan GameFAQs melaporkan angka Max Power yang berbeda; UI menampilkan catatan perbedaan sumber. |
+
+### Catatan pemetaan dan ketidakpastian
+
+- `data/item_details.js` berisi statistik dan pasif untuk **210 Pictos** serta **116 Weapon** yang ID-nya sudah ada di master.
+- Enam Picto tidak memiliki bonus statistik yang dicantumkan dataset sumber; efek Lumina dan biaya tetap ditampilkan.
+- Lima Weapon awal tidak memiliki pasif peningkatan yang dicantumkan pada sumber: Noahram, Verleso, Lunerim, Maellum, dan Scieleson.
+- Cannaro memiliki power, elemen, scaling pada level yang dicatat, dan pasif; scaling maksimum Level 33 belum tersedia pada tabel Game8 yang dipakai.
+- Dari 114 Weapon yang tercantum pada kedua tabel GameFAQs dan Game8, 113 nilai Max Power cocok. Esquim berbeda: GameFAQs 3.916 dan Game8 3.616. Aplikasi menampilkan angka GameFAQs dan memberi catatan perbedaan.
+- Baguette NG+ memiliki enam varian karakter. Tidak ada ID `InventoryItems` yang terverifikasi, sehingga varian ditampilkan sebagai referensi dan tidak dihitung dalam progres.
+- Empat label Weapon pada katalog dikoreksi agar sesuai dengan mapping save parser: `Chaliso` → Chalium, `Dualim` → Dualiso, `Troubadum` → Troubadim, dan `VD_Verso_2` → Esquiso. ID internal tidak berubah.
+- Nilai statistik Picto mengikuti dataset sumber dan level pengukurannya tidak dinyatakan. Jangan membacanya sebagai nilai level maksimum tanpa verifikasi di game.
+- Ringkasan pasif Weapon merupakan parafrasa Bahasa Indonesia. Nama status dan istilah mekanik dipertahankan agar mudah dicocokkan dengan game.
+
 ## Aturan pemilihan data
 
 - Denominator kategori yang dapat diperiksa hanya berisi ID yang didukung mapping player save-key dan/atau checklist collectible yang sesuai.
@@ -56,6 +79,7 @@ Dokumen ini mencatat sumber yang dipakai untuk pemetaan ID, nama item, kategori,
 ## Catatan lisensi
 
 - [LICENSE](LICENSE) melisensikan **kode aplikasi** repo ini di bawah MIT.
-- File sumber yang ditautkan berasal dari repositori dan situs pihak ketiga. Metadata katalog yang tersedia tidak menyertakan bukti lisensi eksplisit untuk setiap sumber. Periksa file `LICENSE` atau ketentuan situs upstream sebelum menggunakan ulang atau mendistribusikan ulang materi mereka.
+- Dataset Picto dari DwarfDog digunakan sesuai lisensi MIT. Salinan copyright dan izin disertakan di `licenses/DwarfDog-Picto-Tracker-MIT.txt`. Statistik dan efek Picto berasal dari dataset tersebut.
+- Data Weapon berupa fakta statistik dan ringkasan mekanik yang diparafrasekan dari guide pihak ketiga. Tautan sumber disimpan di `data/item_details.js`; periksa ketentuan situs upstream sebelum penggunaan ulang lebih lanjut.
 - Katalog lokal hanya menyimpan fakta ringkas seperti ID, nama item, kategori, alasan pengecualian, dan URL atribusi. Tidak ada klaim bahwa lisensi MIT mencakup data pihak ketiga atau konten game.
 - Clair Obscur: Expedition 33, karakter, merek, dan seluruh hak kekayaan intelektual terkait tetap milik pemegang hak masing-masing.

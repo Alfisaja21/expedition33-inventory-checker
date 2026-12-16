@@ -16,7 +16,7 @@ Pemeriksa inventaris lokal untuk **Clair Obscur: Expedition 33**. Aplikasi memba
 3. **Salin** file save ke folder lain terlebih dahulu. Pilih salinannya di aplikasi. Jangan pindahkan atau mengedit file asli.
 4. Setelah file dipilih, aplikasi membaca `InventoryItems` di browser dan menampilkan jumlah dimiliki, belum dimiliki, ID tidak dikenal, serta item yang belum memiliki ID internal.
 5. Pilih kategori untuk membuka tab **Belum dimiliki** atau **Sudah dimiliki**. Gunakan pencarian dan filter. Daftar belum dimiliki dapat disalin atau diunduh.
-6. Tombol **Cari cara dapat** membuka sumber checklist kategori di tab baru. Catatan cara mendapatkan belum diisi. Panel catatan spoiler akan tetap tertutup jika nanti datanya ditambahkan.
+6. Tombol **Cari cara dapat** membuka sumber checklist kategori di tab baru. Buka bagian **Statistik & pasif** pada kartu Pictos atau Weapon untuk melihat bonus stat, efek Lumina, elemen, scaling, power maksimum, dan pasif level 4/10/20.
 
 Aplikasi tidak memerlukan akun, server backend, atau koneksi internet untuk membaca file dan menghitung inventaris. Koneksi internet hanya diperlukan jika pengguna sendiri membuka tautan sumber eksternal. Font memakai font sistem.
 
@@ -42,7 +42,7 @@ Aplikasi mencocokkan ID secara persis terhadap properti `InventoryItems` untuk k
 - Music Record
 - Quest Item
 
-Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapon Baguette NG+ dan enam Anniversary Haircuts ditampilkan sebagai unresolved, bukan dimasukkan ke penyebut ID yang sudah terpetakan.
+Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapon Baguette NG+ ditampilkan sebagai kartu referensi khusus karena belum memiliki ID `InventoryItems` yang terverifikasi. Enam Anniversary Haircuts juga tetap unresolved. Keduanya tidak dimasukkan ke penyebut ID yang sudah terpetakan.
 
 ## Kategori dan status yang tidak dapat diperiksa
 
@@ -58,7 +58,7 @@ Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapo
 3. Tujuh item belum memiliki ID internal yang dapat dipastikan: Baguette NG+ dan enam Anniversary Haircuts.
 4. Kategori Weapon dan Haircut memiliki item checklist yang ID-nya belum terpetakan. Total pada kartu progres hanya menghitung ID yang sudah tervalidasi.
 5. Daftar item yang dikeluarkan adalah keputusan cakupan katalog saat snapshot dibuat. Pengecualian dari denominator bukan klaim bahwa suatu definisi mustahil muncul dalam semua konteks game.
-6. Catatan cara mendapatkan item ada di `data/pictos_howto.js` (baru kategori Pictos; kategori lain menampilkan "Belum ada info" dan tautan sumber). Aplikasi tidak menebak lokasi, boss, atau syarat. Setiap catatan membawa sumber dan tingkat keyakinan. Untuk menambah kategori, buat file `data/<kategori>_howto.js` dengan format yang sama lalu tambahkan satu baris `<script defer src=...>` di `index.html`.
+6. Catatan cara mendapatkan Pictos dan Weapon ada di `data/pictos_howto.js` dan `data/weapon_howto.js`. Statistik dan pasif kedua kategori ada di `data/item_details.js`. Efek pasif Weapon diringkas dalam Bahasa Indonesia; efek Lumina Picto mengikuti dataset berlisensi MIT dalam bahasa Inggris. Enam Anniversary Haircuts dan Baguette NG+ tetap di luar denominator karena ID save belum terverifikasi.
 
 ## Menjalankan secara lokal
 
@@ -92,6 +92,7 @@ Tidak ada framework, bundler, atau build step.
 5. Jangan memasukkan snapshot inventory, nama file save, nama akun, SteamID, atau progres pemain ke file publik.
 6. Perbarui tanggal snapshot dan catatan lisensi di `DATA-SOURCES.md`.
 7. Uji dengan save lokal. Jangan menambahkan file save atau hasil audit pribadi ke repository.
+8. Untuk data Picto dari DwarfDog, pertahankan atribusi dan file lisensi `licenses/DwarfDog-Picto-Tracker-MIT.txt` saat mendistribusikan proyek.
 
 ## Privasi
 

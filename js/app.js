@@ -1,6 +1,8 @@
 const CATALOG = window.E33_CATALOG;
 const EXCLUDED = window.E33_EXCLUDED;
 const HOWTO = window.E33_HOWTO || {};
+const HOWTO_UNRESOLVED = window.E33_HOWTO_UNRESOLVED || {};
+const ITEM_DETAILS = window.E33_ITEM_DETAILS || {};
 
 const KNOWN_IDS = new Set(CATALOG.items.map(item => item.id).filter(Boolean));
 const EXCLUDED_IDS = new Set(EXCLUDED.map(item => item.id).filter(Boolean));
@@ -230,14 +232,171 @@ function renderHowTo(item) {
   return `<details class="howto-details"><summary>Catatan cara mendapatkan</summary>${body}</details>`;
 }
 
+function formatNumber(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return escapeHTML(value);
+  return number.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+}
+
+function renderDetailSources(urls, firstLabel = "Sumber statistik") {
+  if (!Array.isArray(urls) || !urls.length) return "";
+  const uniqueUrls = [...new Set(urls.filter(Boolean))];
+  return `<div class="detail-sources">${uniqueUrls.map((url, index) =>
+    sourceAnchor(url, index === 0 ? firstLabel : `Sumber pembanding ${index}`)
+  ).filter(Boolean).join("")}</div>`;
+}
+
+function renderStatChips(stats) {
+  if (!Array.isArray(stats) || !stats.length) {
+    return `<p class="detail-muted">Sumber tidak mencantumkan bonus statistik untuk Picto ini.</p>`;
+  }
+  return `<div class="detail-stat-grid">${stats.map(stat => `
+    <div class="detail-stat">
+      <span>${escapeHTML(stat.stat)}</span>
+      <strong>${formatNumber(stat.value)}${escapeHTML(stat.unit || "")}</strong>
+    </div>
+  `).join("")}</div>`;
+}
+
+function renderScaling(scaling, emptyText = "Belum dicantumkan pada sumber.") {
+  if (!Array.isArray(scaling) || !scaling.length) {
+    return `<p class="detail-muted">${escapeHTML(emptyText)}</p>`;
+  }
+  return `<div class="detail-rank-list">${scaling.map(entry => `
+    <span><b>${escapeHTML(entry.stat)}</b><strong>${escapeHTML(entry.rank)}</strong></span>
+  `).join("")}</div>`;
+}
+
+function renderPictoDetails(details) {
+  const statsNote = details.statsBasis
+    ? `<p class="detail-muted">${escapeHTML(details.statsBasis)} Dataset ${escapeHTML(details.dataVersion || "tidak diketahui")}, game version ${escapeHTML(details.gameVersion || "tidak diketahui")}.</p>`
+    : "";
+  return `
+    <details class="item-details">
+      <summary>Statistik & pasif</summary>
+      <div class="item-details-body">
+        <div class="detail-section">
+          <span class="detail-label">Bonus statistik</span>
+          ${renderStatChips(details.stats)}
+        </div>
+        <div class="detail-inline-metric"><span>Biaya Lumina</span><strong>${formatNumber(details.luminaCost)} LP</strong></div>
+        <div class="detail-effect">
+          <span class="detail-label">Efek pasif / Lumina</span>
+          <p>${escapeHTML(details.effect || "Deskripsi efek belum tersedia.")}</p>
+          <small>Deskripsi mengikuti teks sumber bahasa Inggris.</small>
+        </div>
+        ${statsNote}
+        ${renderDetailSources([details.source], "Sumber data Picto")}
+      </div>
+    </details>
+  `;
+}
+
+function renderWeaponDetails(details) {
+  const passives = Array.isArray(details.passives) && details.passives.length
+    ? `<div class="detail-passive-list">${details.passives.map(passive => `
+        <div class="detail-passive">
+          <span>Level ${escapeHTML(passive.level)}</span>
+          <p>${escapeHTML(passive.effect)}</p>
+        </div>
+      `).join("")}</div>`
+    : `<p class="detail-muted">${escapeHTML(details.passiveNote || "Pasif belum dicantumkan pada sumber.")}</p>`;
+  const note = details.dataNote ? `<p class="detail-note">${escapeHTML(details.dataNote)}</p>` : "";
+  return `
+    <details class="item-details">
+      <summary>Statistik & pasif</summary>
+      <div class="item-details-body">
+        <div class="detail-metric-grid">
+          <div class="detail-metric"><span>Power maksimum (Level 33)</span><strong>${formatNumber(details.maxPower)}</strong></div>
+          <div class="detail-metric"><span>Elemen</span><strong>${escapeHTML(details.element || "Tidak diketahui")}</strong></div>
+          <div class="detail-metric"><span>Level pada guide</span><strong>${details.sourceLevel == null ? "Tidak dicantumkan" : `Level ${escapeHTML(details.sourceLevel)}`}</strong></div>
+        </div>
+        <div class="detail-section">
+          <span class="detail-label">Scaling pada level di guide</span>
+          ${renderScaling(details.scalingAtSourceLevel)}
+        </div>
+        <div class="detail-section">
+          <span class="detail-label">Scaling maksimum (Level 33)</span>
+          ${renderScaling(details.scalingAtLevel33, "Belum tersedia pada tabel scaling maksimum yang digunakan.")}
+        </div>
+        <div class="detail-section">
+          <span class="detail-label">Pasif senjata</span>
+          ${passives}
+        </div>
+        ${note}
+        <p class="detail-muted">${escapeHTML(details.passiveLanguage || "Deskripsi pasif diringkas dalam Bahasa Indonesia.")} Guide item diperbarui ${escapeHTML(ITEM_DETAILS.meta?.weapons?.guideUpdatedAt || "tanpa tanggal")}; scaling maksimum dirujuk ke Game8.</p>
+        ${renderDetailSources(details.sources, "Sumber statistik dan pasif")}
+      </div>
+    </details>
+  `;
+}
+
+function renderCombatDetails(item) {
+  if (item.category === "pictos") {
+    const details = ITEM_DETAILS.pictos?.[item.id];
+    return details ? renderPictoDetails(details) : "";
+  }
+  if (item.category === "weapon") {
+    const details = ITEM_DETAILS.weapons?.[item.id];
+    return details ? renderWeaponDetails(details) : "";
+  }
+  return "";
+}
+
+function renderSpecialWeaponCard(categoryId) {
+  if (categoryId !== "weapon" || activeTab !== "missing" || onlyMissable) return "";
+  const query = searchTerm.trim().toLocaleLowerCase("id");
+  if (query && !["baguette", "new game", "new game plus", "ng+"].some(term => term.includes(query) || query.includes(term))) return "";
+  const baguette = ITEM_DETAILS.specialWeapons?.Baguette;
+  if (!baguette) return "";
+  const variants = baguette.variants.map(variant => `
+    <div class="baguette-variant">
+      <div class="baguette-variant-head">
+        <strong>${escapeHTML(variant.character)}</strong>
+        <span>Power ${formatNumber(variant.maxPower)}</span>
+      </div>
+      ${renderScaling(variant.scalingAtLevel33, variant.scalingNote || "Scaling tidak tersedia.")}
+    </div>
+  `).join("");
+  const passives = `<div class="detail-passive-list">${baguette.passives.map(passive => `
+    <div class="detail-passive"><span>Level ${escapeHTML(passive.level)}</span><p>${escapeHTML(passive.effect)}</p></div>
+  `).join("")}</div>`;
+  const unresolvedHow = HOWTO_UNRESOLVED["Baguette (New Game Plus)"];
+  const sources = [...(baguette.sources || []), unresolvedHow?.source, unresolvedHow?.secondary_source].filter(Boolean);
+  return `
+    <article class="item-card is-special">
+      <div class="item-card-head">
+        <div><h4>${escapeHTML(baguette.name)}</h4><span class="item-id">Tidak memiliki ID InventoryItems terverifikasi</span></div>
+        <span class="item-status unresolved">Senjata NG+</span>
+      </div>
+      <p class="detail-note">Senjata spesial ini ditampilkan sebagai referensi dan tidak dihitung dalam total 116 Weapon yang dapat diperiksa dari save.</p>
+      <div class="detail-section">
+        <span class="detail-label">Power maksimum dan scaling Level 33</span>
+        <div class="baguette-variants">${variants}</div>
+      </div>
+      <div class="detail-section">
+        <span class="detail-label">Pasif senjata</span>
+        ${passives}
+      </div>
+      <div class="detail-section">
+        <span class="detail-label">Cara mendapatkan</span>
+        <p class="detail-prose">${escapeHTML(baguette.acquisitionNote)}</p>
+      </div>
+      <p class="detail-note">${escapeHTML(baguette.powerDiscrepancy)}</p>
+      ${renderDetailSources(sources, "Sumber Baguette NG+")}
+    </article>
+  `;
+}
+
 function renderItemList(categoryId) {
   const list = $("itemList");
   const rows = activeTab === "owned" ? getVisibleOwnedItems(categoryId) : getVisibleMissingItems(categoryId);
+  const specialWeapon = renderSpecialWeaponCard(categoryId);
   if (!rows.length) {
     const message = activeTab === "owned"
       ? "Belum ada item yang cocok dengan pencarian ini."
       : (onlyMissable ? "Tidak ada item belum dimiliki yang diketahui bisa terlewat." : "Tidak ada item belum dimiliki yang cocok dengan pencarian ini.");
-    list.innerHTML = `<div class="empty-list">${message}</div>`;
+    list.innerHTML = `<div class="empty-list">${message}</div>${specialWeapon}`;
     return;
   }
 
@@ -252,6 +411,7 @@ function renderItemList(categoryId) {
       : `<span class="item-status missing">Belum dimiliki</span>`;
     const source = owned ? "" : sourceAnchor(item.source, "Cari cara dapat");
     const note = owned ? "" : renderHowTo(item);
+    const combatDetails = renderCombatDetails(item);
     return `
       <article class="item-card ${owned ? "is-owned" : "is-missing"}">
         <div class="item-card-head">
@@ -259,12 +419,12 @@ function renderItemList(categoryId) {
           ${action}
         </div>
         ${badges.length ? `<div class="item-badges">${badges.join("")}</div>` : ""}
+        ${combatDetails}
         ${!owned ? `<div class="item-card-actions">${source}</div>${note}` : ""}
       </article>
     `;
-  }).join("");
+  }).join("") + specialWeapon;
 }
-
 function renderTintPanel() {
   const panel = $("tintPanel");
   const q = searchTerm.trim().toLocaleLowerCase("id");

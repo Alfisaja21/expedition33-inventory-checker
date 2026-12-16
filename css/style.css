@@ -367,3 +367,175 @@ h1 span { color: var(--yellow); }
 /* Perbaikan: keterangan kartu kategori tidak boleh keluar dari kartu */
 .category-card { display: flex; flex-direction: column; min-height: 168px; padding-bottom: 16px; }
 .category-note { margin-top: auto; padding-top: 8px; font-size: 11px; line-height: 1.35; }
+
+
+/* Combat details for Picto and Weapon cards */
+.item-details {
+  margin-top: 10px;
+  border-top: 1px dashed #C9C1B0;
+}
+.item-details summary {
+  width: fit-content;
+  padding: 8px 0 0;
+  color: #425B62;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 850;
+}
+.item-details-body {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  margin-top: 7px;
+  color: #42545A;
+  background: #F1EBDD;
+  border-left: 2px solid var(--steel-light);
+  font-size: 10px;
+}
+.detail-section { min-width: 0; }
+.detail-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #687573;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.detail-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 6px;
+}
+.detail-stat, .detail-metric, .baguette-variant {
+  min-width: 0;
+  padding: 7px 8px;
+  background: #FFFDF6;
+  border: 1px solid #E2DAC9;
+}
+.detail-stat span, .detail-metric span {
+  display: block;
+  color: #77817D;
+  font-size: 8px;
+  font-weight: 800;
+}
+.detail-stat strong, .detail-metric strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--teal-navy);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.detail-inline-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 9px;
+  background: #FFFDF6;
+  border: 1px solid #E2DAC9;
+}
+.detail-inline-metric span { color: #687573; font-size: 9px; font-weight: 800; }
+.detail-inline-metric strong { color: var(--teal-navy); font-size: 12px; }
+.detail-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 6px;
+}
+.detail-rank-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detail-rank-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px;
+  color: #42545A;
+  background: #FFFDF6;
+  border: 1px solid #E2DAC9;
+  font-size: 9px;
+}
+.detail-rank-list strong {
+  color: var(--coral-deep);
+  font-size: 11px;
+}
+.detail-passive-list { display: grid; gap: 6px; }
+.detail-passive {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 7px 8px;
+  background: #FFFDF6;
+  border-left: 2px solid var(--steel-light);
+}
+.detail-passive span {
+  color: var(--teal-deep);
+  font-size: 9px;
+  font-weight: 900;
+}
+.detail-passive p, .detail-effect p, .detail-prose {
+  margin: 0;
+  color: #42545A;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.detail-effect {
+  padding: 8px 9px;
+  background: #FFFDF6;
+  border-left: 2px solid var(--yellow);
+}
+.detail-effect small {
+  display: block;
+  margin-top: 5px;
+  color: #78817D;
+  font-size: 8px;
+}
+.detail-muted {
+  margin: 5px 0 0;
+  color: #6A7471;
+  font-size: 9px;
+}
+.detail-note {
+  margin: 0;
+  padding: 8px 9px;
+  color: #754D2C;
+  background: #F9EBD2;
+  border-left: 3px solid var(--warning);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.detail-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.detail-sources .source-link { font-size: 9px; }
+.item-card.is-special {
+  grid-column: 1 / -1;
+  background: #FFFAEA;
+  border: 1px dashed #B89C55;
+  border-left: 4px solid var(--yellow);
+}
+.item-status.unresolved {
+  color: #7B4B28;
+  background: #F8E4B6;
+}
+.baguette-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 7px;
+}
+.baguette-variant-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+.baguette-variant-head strong { color: var(--teal-deep); }
+.baguette-variant-head span { color: var(--teal-navy); font-weight: 850; white-space: nowrap; }
