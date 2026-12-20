@@ -13,6 +13,7 @@
   <script defer src="data/pictos_howto.js"></script>
   <script defer src="data/weapon_howto.js"></script>
   <script defer src="data/item_details.js"></script>
+  <script defer src="js/locations.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -88,14 +89,19 @@
         <div class="category-grid" id="categoryGrid" aria-label="Progres per kategori"></div>
         <p class="category-footnote">Angka total memakai ID collectible yang sudah dipetakan ke InventoryItems. Item unresolved ditampilkan terpisah dan tidak dipaksakan masuk ke penyebut.</p>
       </section>
+    </section>
 
-      <section class="collection-section" aria-labelledby="collection-title">
+    <section class="collection-section" id="collectionSection" aria-labelledby="collection-title" hidden>
         <div class="section-heading section-heading-ornament">
           <div>
             <p class="chapter-kicker"><span>III</span> DAFTAR KOLEKSI</p>
-            <h2 id="collection-title">Pilih satu kategori</h2>
+            <h2 id="collection-title" tabindex="-1">Pilih satu kategori</h2>
           </div>
           <div class="tally-stamp" aria-hidden="true"><span>FIELD</span><b>33</b><span>NOTES</span></div>
+        </div>
+        <div class="view-switch" role="group" aria-label="Mode tampilan daftar koleksi">
+          <button class="view-switch-button is-active" id="categoryViewBtn" type="button" aria-pressed="true">Per Kategori</button>
+          <button class="view-switch-button" id="locationViewBtn" type="button" aria-pressed="false">Per Lokasi</button>
         </div>
         <div class="category-tabs" id="categoryTabs" role="group" aria-label="Pilih kategori item"></div>
 
@@ -132,9 +138,86 @@
 
           <div class="item-list" id="itemList" aria-live="polite" aria-relevant="additions text"></div>
           <div class="noncheckable-panel" id="tintPanel" hidden></div>
-        </div>
-      </section>
 
+          <section class="location-browser" id="locationBrowser" aria-label="Cari koleksi berdasarkan lokasi" hidden>
+            <div class="location-index-view" id="locationIndexView">
+              <div class="location-toolbar">
+                <label class="search-field location-search" for="locationSearchInput">
+                  <span class="search-label">Cari lokasi atau item</span>
+                  <input id="locationSearchInput" type="search" placeholder="Nama lokasi atau item, mis. Trigger-happy" autocomplete="off">
+                </label>
+                <label class="location-select-field" for="locationCategoryFilter">
+                  <span class="search-label">Kategori</span>
+                  <select id="locationCategoryFilter">
+                    <option value="both">Weapon & Pictos</option>
+                    <option value="weapon">Weapon</option>
+                    <option value="pictos">Pictos</option>
+                  </select>
+                </label>
+                <label class="location-select-field" for="locationSort">
+                  <span class="search-label">Urutkan</span>
+                  <select id="locationSort">
+                    <option value="missing">Paling banyak belum dimiliki</option>
+                    <option value="closest">Paling dekat selesai</option>
+                    <option value="name">Nama A–Z</option>
+                    <option value="progress">Progres tertinggi</option>
+                  </select>
+                </label>
+              </div>
+              <div class="location-filter-row">
+                <label class="check-filter" for="locationMissableOnly">
+                  <input id="locationMissableOnly" type="checkbox">
+                  <span>Hanya yang bisa terlewat</span>
+                </label>
+                <label class="check-filter" for="locationPurchasableOnly">
+                  <input id="locationPurchasableOnly" type="checkbox">
+                  <span>Hanya yang bisa dibeli</span>
+                </label>
+                <label class="check-filter" for="hideCompleteLocations">
+                  <input id="hideCompleteLocations" type="checkbox" disabled>
+                  <span>Sembunyikan lokasi yang sudah tuntas</span>
+                </label>
+              </div>
+              <p class="location-filter-note">Filter “bisa dibeli” adalah perkiraan sederhana: item ditandai jika teks cara mendapat memuat kata “Chroma”.</p>
+              <div class="location-index-actions">
+                <p class="location-index-count" id="locationIndexCount"></p>
+                <button class="button button-secondary button-small" id="copyAllLocationSummaryBtn" type="button" disabled>Salin ringkasan semua lokasi</button>
+              </div>
+              <div class="location-grid" id="locationIndexList" aria-live="polite" aria-relevant="additions text"></div>
+              <section class="unlocated-section" id="unlocatedSection" aria-labelledby="unlocatedTitle">
+                <div class="unlocated-heading">
+                  <div>
+                    <p class="panel-overline">CATATAN KATALOG</p>
+                    <h4 id="unlocatedTitle">Tanpa data lokasi</h4>
+                  </div>
+                  <p>Belum ada data lokasi untuk kategori ini. Lokasi tidak disimpulkan dari nama atau ID item.</p>
+                </div>
+                <div class="unlocated-grid" id="unlocatedGrid"></div>
+              </section>
+            </div>
+
+            <div class="location-detail-view" id="locationDetailView" hidden>
+              <button class="button button-secondary button-small location-back-button" id="locationBackBtn" type="button">← Kembali ke semua lokasi</button>
+              <div class="location-detail-heading">
+                <div>
+                  <p class="panel-overline">ARSIP LOKASI</p>
+                  <h4 id="locationDetailTitle" tabindex="-1"></h4>
+                  <p class="location-detail-summary" id="locationDetailSummary"></p>
+                </div>
+                <div class="location-detail-actions">
+                  <button class="button button-secondary button-small" id="copyLocationListBtn" type="button" disabled>Salin daftar lokasi ini</button>
+                  <button class="button button-secondary button-small" id="downloadLocationListBtn" type="button" disabled>Unduh (.txt)</button>
+                </div>
+              </div>
+              <div class="location-detail-links" id="locationDetailLinks"></div>
+              <p class="location-detail-no-save" id="locationDetailNoSave" hidden>Pilih file save untuk melihat tab belum dimiliki dan sudah dimiliki.</p>
+              <div class="location-detail-groups" id="locationDetailGroups"></div>
+            </div>
+          </section>
+        </div>
+    </section>
+
+    <section class="workspace audit-workspace" id="auditWorkspace" hidden>
       <section class="audit-section" aria-labelledby="audit-title">
         <div class="section-heading">
           <div>
@@ -178,8 +261,8 @@
 
         <div class="scope-note">
           <p class="scope-title">Di luar pembacaan InventoryItems</p>
-          <div class="scope-tags"><span>TINT · TIDAK BISA DICEK</span><span>BOSS · TIDAK BISA DICEK</span><span>LOKASI · TIDAK BISA DICEK</span></div>
-          <p>Tint, boss, dan lokasi tidak dapat dinyatakan dimiliki atau belum dimiliki hanya dari properti InventoryItems. Tint ditampilkan sebagai daftar referensi terpisah. Boss dan lokasi tidak diberi angka progres.</p>
+          <div class="scope-tags"><span>TINT · TIDAK BISA DICEK</span><span>BOSS · TIDAK BISA DICEK</span></div>
+          <p>Tint dan penyelesaian boss tidak dapat dinyatakan dari properti InventoryItems. Tampilan Per Lokasi hanya merangkum kepemilikan Pictos dan Weapon berdasarkan field where; ini bukan bukti bahwa area sudah dikunjungi atau dituntaskan.</p>
         </div>
       </section>
     </section>
@@ -188,6 +271,7 @@
       <div class="empty-mark" aria-hidden="true"><span></span><span></span><span></span></div>
       <p>Halaman inventaris masih kosong.</p>
       <span>Pilih file save untuk mulai menghitung koleksimu.</span>
+      <button class="button button-secondary button-small before-upload-location" id="previewLocationsBtn" type="button">Jelajahi lokasi</button>
     </section>
 
     <noscript><p class="noscript-note">Aplikasi ini membutuhkan JavaScript lokal untuk membaca katalog dan memeriksa file save.</p></noscript>

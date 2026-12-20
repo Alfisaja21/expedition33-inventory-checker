@@ -3,6 +3,8 @@ const EXCLUDED = window.E33_EXCLUDED;
 const HOWTO = window.E33_HOWTO || {};
 const HOWTO_UNRESOLVED = window.E33_HOWTO_UNRESOLVED || {};
 const ITEM_DETAILS = window.E33_ITEM_DETAILS || {};
+const LOCATION_API = window.E33_LOCATIONS_API;
+const LOCATION_INDEX = LOCATION_API.buildLocationIndex(CATALOG, HOWTO);
 
 const KNOWN_IDS = new Set(CATALOG.items.map(item => item.id).filter(Boolean));
 const EXCLUDED_IDS = new Set(EXCLUDED.map(item => item.id).filter(Boolean));
@@ -17,6 +19,15 @@ let activeTab = "missing";
 let searchTerm = "";
 let onlyMissable = false;
 let hideSpoilers = true;
+let currentView = "category";
+let currentLocationSlug = "";
+let locationSearchTerm = "";
+let locationCategoryFilter = "both";
+let locationSort = "missing";
+let locationOnlyMissable = false;
+let locationOnlyPurchasable = false;
+let hideCompleteLocations = false;
+const locationStatusByCategory = { weapon: "missing", pictos: "missing" };
 
 function $(id) {
   return document.getElementById(id);
@@ -388,6 +399,51 @@ function renderSpecialWeaponCard(categoryId) {
   `;
 }
 
+function renderItemCard(item, options = {}) {
+  const statusKnown = options.statusKnown !== false;
+  const owned = Boolean(options.owned);
+  const showHowTo = options.showHowTo === true || !owned || !statusKnown;
+  const howto = item.howto || HOWTO[item.id] || {};
+  const badges = [];
+
+  if (howto.missable === true) badges.push(`<span class="item-badge">Bisa terlewat</span>`);
+  if (item.confidence && item.confidence !== "pasti") badges.push(`<span class="item-badge">${escapeHTML(item.confidence)}</span>`);
+  if (item.alternative) badges.push(`<span class="item-badge">Lokasi alternatif</span>`);
+
+  let status = `<span class="item-status unknown">Status belum tersedia</span>`;
+  if (statusKnown) {
+    status = owned
+      ? `<span class="item-status owned">Sudah dimiliki</span>`
+      : `<span class="item-status missing">Belum dimiliki</span>`;
+  }
+
+  const source = (!owned || showHowTo || !statusKnown)
+    ? sourceAnchor(item.source, "Cari cara dapat")
+    : "";
+  const note = showHowTo ? renderHowTo(item) : "";
+  const combatDetails = renderCombatDetails(item);
+  const alsoWhere = Array.isArray(item.alsoWhere)
+    ? item.alsoWhere
+    : (Array.isArray(howto.also_where) ? howto.also_where : []);
+  const locationChips = alsoWhere.length
+    ? `<div class="item-location-chips"><span class="item-location-chip">Juga bisa di: ${escapeHTML(alsoWhere.join(", "))}</span></div>`
+    : "";
+
+  return `
+    <article class="item-card ${statusKnown ? (owned ? "is-owned" : "is-missing") : ""}">
+      <div class="item-card-head">
+        <div><h4>${escapeHTML(item.name)}</h4><code class="item-id">${escapeHTML(item.id)}</code></div>
+        ${status}
+      </div>
+      ${badges.length ? `<div class="item-badges">${badges.join("")}</div>` : ""}
+      ${locationChips}
+      ${combatDetails}
+      ${source ? `<div class="item-card-actions">${source}</div>` : ""}
+      ${note}
+    </article>
+  `;
+}
+
 function renderItemList(categoryId) {
   const list = $("itemList");
   const rows = activeTab === "owned" ? getVisibleOwnedItems(categoryId) : getVisibleMissingItems(categoryId);
@@ -400,31 +456,13 @@ function renderItemList(categoryId) {
     return;
   }
 
-  list.innerHTML = rows.map(item => {
-    const owned = itemIsOwned(item);
-    const howto = HOWTO[item.id];
-    const badges = [];
-    if (howto && howto.missable === true) badges.push(`<span class="item-badge">Bisa terlewat</span>`);
-    if (item.confidence && item.confidence !== "pasti") badges.push(`<span class="item-badge">${escapeHTML(item.confidence)}</span>`);
-    const action = owned
-      ? `<span class="item-status owned">Sudah dimiliki</span>`
-      : `<span class="item-status missing">Belum dimiliki</span>`;
-    const source = owned ? "" : sourceAnchor(item.source, "Cari cara dapat");
-    const note = owned ? "" : renderHowTo(item);
-    const combatDetails = renderCombatDetails(item);
-    return `
-      <article class="item-card ${owned ? "is-owned" : "is-missing"}">
-        <div class="item-card-head">
-          <div><h4>${escapeHTML(item.name)}</h4><code class="item-id">${escapeHTML(item.id)}</code></div>
-          ${action}
-        </div>
-        ${badges.length ? `<div class="item-badges">${badges.join("")}</div>` : ""}
-        ${combatDetails}
-        ${!owned ? `<div class="item-card-actions">${source}</div>${note}` : ""}
-      </article>
-    `;
-  }).join("") + specialWeapon;
+  list.innerHTML = rows.map(item => renderItemCard(item, {
+    statusKnown: true,
+    owned: itemIsOwned(item),
+    showHowTo: !itemIsOwned(item)
+  })).join("") + specialWeapon;
 }
+
 function renderTintPanel() {
   const panel = $("tintPanel");
   const q = searchTerm.trim().toLocaleLowerCase("id");
@@ -475,32 +513,297 @@ function renderExcludedList() {
   `).join("") : `<p class="audit-empty">Tidak ada definisi yang cocok.</p>`;
 }
 
+function locationHasSave() {
+  return totalEntries !== null;
+}
+
+function highlightLocationMatch(value, query) {
+  const text = String(value ?? "");
+  const safeText = escapeHTML(text);
+  const needle = String(query || "").trim();
+  if (!needle) return safeText;
+  const safeNeedle = escapeHTML(needle).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!safeNeedle) return safeText;
+  try {
+    return safeText.replace(new RegExp(`(${safeNeedle})`, "ig"), "<mark>$1</mark>");
+  } catch {
+    return safeText;
+  }
+}
+
+function renderUnlocatedGroups() {
+  const groups = LOCATION_API.getUnlocatedGroups(LOCATION_INDEX, inventory, locationHasSave());
+  const visibleGroups = groups.filter(group => group.total > 0);
+  $("unlocatedGrid").innerHTML = visibleGroups.map(group => {
+    const displayLabel = group.category === "journal" ? "Journal Entry" : group.label;
+    const count = locationHasSave()
+      ? `${group.owned} dimiliki / ${group.total} total`
+      : `${group.total} item · pilih file save untuk melihat kepemilikan`;
+    const list = ["pictos", "weapon"].includes(group.category)
+      ? `<ul class="unlocated-item-list">${group.items.map(item => `<li>${escapeHTML(item.name)}</li>`).join("")}</ul>`
+      : "";
+    return `
+      <article class="unlocated-card">
+        <h5>${escapeHTML(displayLabel)}</h5>
+        <p>${escapeHTML(count)}</p>
+        <p>Belum ada data lokasi untuk kategori ini.</p>
+        ${sourceAnchor(group.source, `Daftar lengkap ${displayLabel}`)}
+        ${list}
+      </article>
+    `;
+  }).join("") || `<p class="location-empty">Semua item katalog memiliki data lokasi.</p>`;
+}
+
+function renderLocationIndex() {
+  const hasSave = locationHasSave();
+  const results = LOCATION_API.filterLocationIndex(LOCATION_INDEX.locations, {
+    query: locationSearchTerm,
+    category: locationCategoryFilter,
+    sort: locationSort,
+    onlyMissable: locationOnlyMissable,
+    onlyPurchasable: locationOnlyPurchasable,
+    hideComplete: hideCompleteLocations,
+    hasSave,
+    inventory
+  });
+
+  if ($("locationSearchInput").value !== locationSearchTerm) $("locationSearchInput").value = locationSearchTerm;
+  if ($("locationCategoryFilter").value !== locationCategoryFilter) $("locationCategoryFilter").value = locationCategoryFilter;
+  if ($("locationSort").value !== locationSort) $("locationSort").value = locationSort;
+  if ($("locationMissableOnly").checked !== locationOnlyMissable) $("locationMissableOnly").checked = locationOnlyMissable;
+  if ($("locationPurchasableOnly").checked !== locationOnlyPurchasable) $("locationPurchasableOnly").checked = locationOnlyPurchasable;
+  if ($("hideCompleteLocations").checked !== hideCompleteLocations) $("hideCompleteLocations").checked = hideCompleteLocations;
+  $("hideCompleteLocations").disabled = !hasSave;
+
+  $("locationIndexCount").textContent = hasSave
+    ? `${results.length} dari ${LOCATION_INDEX.locationCount} lokasi · berdasarkan status file save yang dipilih`
+    : `${results.length} dari ${LOCATION_INDEX.locationCount} lokasi · jumlah item katalog saja. Pilih file save untuk melihat yang belum dimiliki.`;
+
+  const unfinished = hasSave
+    ? LOCATION_INDEX.locations.filter(location => LOCATION_API.getLocationStats(location, inventory, true).missing > 0)
+    : [];
+  $("copyAllLocationSummaryBtn").disabled = !hasSave || unfinished.length === 0;
+
+  const query = locationSearchTerm.trim();
+  $("locationIndexList").innerHTML = results.length ? results.map(result => {
+    const { location, stats } = result;
+    const complete = hasSave && stats.missing === 0;
+    const countText = hasSave
+      ? `${stats.missing} belum dimiliki / ${stats.total} item`
+      : `${stats.total} item tercatat`;
+    const progress = hasSave
+      ? `<div class="location-card-progress" role="progressbar" aria-label="Progres ${escapeHTML(location.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(stats.progress * 100)}"><span style="width:${Math.round(stats.progress * 100)}%"></span></div>`
+      : "";
+    const badges = hasSave
+      ? `<span class="weapon-count">Weapon: ${stats.weaponMissing} belum dimiliki</span><span class="picto-count">Pictos: ${stats.pictoMissing} belum dimiliki</span>`
+      : `<span class="weapon-count">Weapon: ${stats.weaponTotal}</span><span class="picto-count">Pictos: ${stats.pictoTotal}</span>`;
+    const matchItems = query && !result.locationMatches
+      ? `<ul class="location-match-list">${result.matchedItems.slice(0, 5).map(item => `<li>${highlightLocationMatch(item.name, query)} <small>· ${item.category === "weapon" ? "Weapon" : "Picto"}</small></li>`).join("")}${result.matchedItemCount > 5 ? `<li>dan ${result.matchedItemCount - 5} item lain…</li>` : ""}</ul>`
+      : (query ? `<p class="location-match-list">Nama lokasi cocok dengan pencarian.</p>` : "");
+    return `
+      <a class="location-card ${complete ? "is-complete" : ""}" href="#lokasi-${escapeHTML(location.slug)}">
+        <div class="location-card-head">
+          <h4>${highlightLocationMatch(location.name, query)}</h4>
+          ${complete ? `<span class="location-stamp" aria-label="Lokasi tuntas">TUNTAS</span>` : ""}
+        </div>
+        <p class="location-card-count">${escapeHTML(countText)}</p>
+        ${progress}
+        <div class="location-card-badges">${badges}</div>
+        ${matchItems}
+      </a>
+    `;
+  }).join("") : `<div class="location-empty">Tidak ada lokasi atau item yang cocok dengan filter ini.</div>`;
+
+  renderUnlocatedGroups();
+}
+
+function renderLocationCategoryGroup(location, category, hasSave) {
+  const items = location.items.filter(item => item.category === category);
+  if (!items.length) return "";
+
+  const label = category === "weapon" ? "Weapon" : "Pictos";
+  const status = locationStatusByCategory[category] || "missing";
+  const ownedCount = hasSave ? items.filter(item => itemIsOwned(item)).length : null;
+  const missingCount = hasSave ? items.length - ownedCount : null;
+  const rows = !hasSave
+    ? items
+    : items.filter(item => status === "owned" ? itemIsOwned(item) : !itemIsOwned(item));
+  const tabs = hasSave ? `
+    <div class="location-status-tabs" role="group" aria-label="Status ${label} di ${escapeHTML(location.name)}">
+      <button class="location-status-tab" type="button" data-location-status="${category}:missing" aria-pressed="${status === "missing"}">Belum dimiliki (${missingCount})</button>
+      <button class="location-status-tab" type="button" data-location-status="${category}:owned" aria-pressed="${status === "owned"}">Sudah dimiliki (${ownedCount})</button>
+    </div>
+  ` : "";
+  const totalLabel = hasSave
+    ? `${ownedCount} dimiliki · ${missingCount} belum dimiliki · ${items.length} total`
+    : `${items.length} item · status belum tersedia`;
+
+  return `
+    <section class="location-category-group">
+      <div class="location-category-heading">
+        <h5>${label}</h5>
+        <span class="location-category-total">${escapeHTML(totalLabel)}</span>
+      </div>
+      ${tabs}
+      <div class="location-category-items">
+        ${rows.length ? rows.map(item => renderItemCard(item, {
+          statusKnown: hasSave,
+          owned: hasSave && itemIsOwned(item),
+          showHowTo: true
+        })).join("") : `<div class="empty-list">Tidak ada ${status === "owned" ? "item yang sudah dimiliki" : "item yang belum dimiliki"} pada kategori ini.</div>`}
+      </div>
+    </section>
+  `;
+}
+
+function renderLocationDetail() {
+  const location = LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug);
+  if (!location) {
+    currentLocationSlug = "";
+    $("locationIndexView").hidden = false;
+    $("locationDetailView").hidden = true;
+    renderLocationIndex();
+    return;
+  }
+
+  const hasSave = locationHasSave();
+  const stats = LOCATION_API.getLocationStats(location, inventory, hasSave);
+  $("locationIndexView").hidden = true;
+  $("locationDetailView").hidden = false;
+  $("locationDetailTitle").textContent = location.name;
+  $("locationDetailSummary").textContent = hasSave
+    ? `${stats.missing} belum dimiliki · ${stats.owned} dimiliki · ${stats.total} item di lokasi ini`
+    : `${stats.total} item tercatat · pilih file save untuk melihat status kepemilikan`;
+  $("locationDetailNoSave").hidden = hasSave;
+
+  const areaLink = location.checklistUrl
+    ? sourceAnchor(location.checklistUrl, "Checklist area")
+    : `<span class="location-no-checklist">Checklist area khusus belum tersedia</span>`;
+  const fullPicto = sourceAnchor(LOCATION_INDEX.categoryListUrls.pictos, "Daftar lengkap Pictos");
+  const fullWeapon = sourceAnchor(LOCATION_INDEX.categoryListUrls.weapon, "Daftar lengkap Weapon");
+  $("locationDetailLinks").innerHTML = [areaLink, fullPicto, fullWeapon].filter(Boolean).join("");
+
+  $("copyLocationListBtn").disabled = !hasSave || stats.missing === 0;
+  $("downloadLocationListBtn").disabled = !hasSave || stats.missing === 0;
+  $("locationDetailGroups").innerHTML = [
+    renderLocationCategoryGroup(location, "weapon", hasSave),
+    renderLocationCategoryGroup(location, "pictos", hasSave)
+  ].join("");
+}
+
+function renderLocationBrowser() {
+  $("locationBrowser").hidden = false;
+  if (currentLocationSlug) renderLocationDetail();
+  else {
+    $("locationIndexView").hidden = false;
+    $("locationDetailView").hidden = true;
+    renderLocationIndex();
+  }
+}
+
+function renderCollectionView() {
+  const hasSave = locationHasSave();
+  const inLocations = currentView === "locations";
+  $("collectionSection").hidden = !hasSave && !inLocations;
+  $("categoryViewBtn").classList.toggle("is-active", !inLocations);
+  $("locationViewBtn").classList.toggle("is-active", inLocations);
+  $("categoryViewBtn").setAttribute("aria-pressed", String(!inLocations));
+  $("locationViewBtn").setAttribute("aria-pressed", String(inLocations));
+  $("categoryTabs").hidden = inLocations;
+  $("locationBrowser").hidden = !inLocations;
+  $("listToolbar").hidden = inLocations;
+  $("itemList").hidden = inLocations;
+  $("tintPanel").hidden = true;
+  $("copyMissingBtn").hidden = inLocations;
+  $("downloadMissingBtn").hidden = inLocations;
+  $("hideSpoilersBtn").hidden = false;
+
+  if (inLocations) {
+    $("collection-title").textContent = "Telusuri koleksi berdasarkan lokasi";
+    $("selectedCategoryLabel").textContent = "INDEKS LOKASI";
+    $("selectedCategoryTitle").textContent = currentLocationSlug
+      ? (LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug)?.name || "Lokasi tidak ditemukan")
+      : "Lokasi koleksi";
+    $("selectedCategoryCount").textContent = hasSave
+      ? `${LOCATION_INDEX.locationCount} lokasi · progres dihitung dari file save yang dipilih`
+      : `${LOCATION_INDEX.locationCount} lokasi · data katalog saja, tanpa progres kepemilikan`;
+    renderLocationBrowser();
+  } else {
+    $("collection-title").textContent = "Pilih satu kategori";
+    $("selectedCategoryLabel").textContent = "DAFTAR KOLEKSI";
+    renderSelectedCategory();
+  }
+}
+
 function renderAll() {
-  const ready = totalEntries !== null;
+  const ready = locationHasSave();
   $("workspace").hidden = !ready;
+  $("auditWorkspace").hidden = !ready;
   $("beforeUpload").hidden = ready;
-  if (!ready) return;
-
-  renderTotals();
-  renderCategoryCards();
-  renderCategoryTabs();
-  renderSelectedCategory();
-  renderAudit();
-  $("catalogStamp").textContent = `Katalog ${CATALOG.metadata.reference_game_patch || "referensi"} · snapshot ${CATALOG.metadata.catalog_source_snapshot || "tanggal tidak tersedia"}`;
+  if (ready) {
+    renderTotals();
+    renderCategoryCards();
+    renderCategoryTabs();
+    renderAudit();
+    $("catalogStamp").textContent = `Katalog ${CATALOG.metadata.reference_game_patch || "referensi"} · snapshot ${CATALOG.metadata.catalog_source_snapshot || "tanggal tidak tersedia"}`;
+  }
+  renderCollectionView();
 }
 
-function missingListText() {
-  const category = CATEGORY_BY_ID.get(selectedCategory);
-  if (!category || !category.checkable) return "";
-  const rows = getVisibleMissingItems(selectedCategory);
-  return [
-    `Belum dimiliki · ${category.label}`,
-    ...rows.map(item => `${item.name}\t${item.id}\t${item.source || ""}`)
-  ].join("\n");
+function parseLocationHash() {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (hash === "lokasi") return { view: "locations", slug: "" };
+  if (hash.startsWith("lokasi-")) {
+    const slug = hash.slice("lokasi-".length);
+    if (/^[a-z0-9-]+$/.test(slug)) return { view: "locations", slug };
+    return { view: "locations", slug: "" };
+  }
+  return { view: "category", slug: "" };
 }
 
-async function copyMissingList() {
-  const text = missingListText();
+function syncLocationRoute(shouldFocus = false) {
+  const route = parseLocationHash();
+  currentView = route.view;
+  currentLocationSlug = route.slug;
+  if (currentLocationSlug && !LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug)) {
+    currentLocationSlug = "";
+  }
+  renderCollectionView();
+  if (shouldFocus && currentView === "locations") {
+    const target = currentLocationSlug && LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug)
+      ? $("locationDetailTitle")
+      : $("collection-title");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  }
+}
+
+function openLocationIndex() {
+  if (window.location.hash !== "#lokasi") window.location.hash = "lokasi";
+  else syncLocationRoute(true);
+}
+
+function showCategoryView() {
+  if (window.location.hash) {
+    try {
+      window.history.replaceState(null, "", window.location.href.split("#")[0]);
+    } catch {
+      window.location.hash = "";
+    }
+  }
+  currentView = "category";
+  currentLocationSlug = "";
+  renderCollectionView();
+  if (locationHasSave()) $("collection-title").focus({ preventScroll: true });
+  else $("previewLocationsBtn").focus({ preventScroll: true });
+}
+
+function locationListText() {
+  const location = LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug);
+  return LOCATION_API.serializeLocationList(location, inventory, locationHasSave(), hideSpoilers);
+}
+
+async function copyText(text, successMessage) {
   if (!text) return;
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -516,10 +819,40 @@ async function copyMissingList() {
       document.execCommand("copy");
       temporary.remove();
     }
-    setStatusMessage("Daftar item belum dimiliki berhasil disalin.", "good");
+    setStatusMessage(successMessage, "good");
   } catch {
     setStatusMessage("Browser tidak mengizinkan penyalinan otomatis. Pilih dan salin teks secara manual.", "warn");
   }
+}
+
+async function copyLocationList() {
+  await copyText(locationListText(), "Daftar item lokasi berhasil disalin.");
+}
+
+function downloadLocationList() {
+  const text = locationListText();
+  if (!text) return;
+  const slug = currentLocationSlug || "lokasi";
+  downloadLocalFile(`expedition33_lokasi_${slug}.txt`, text, "text/plain;charset=utf-8");
+}
+
+async function copyAllLocationSummary() {
+  const text = LOCATION_API.serializeLocationSummary(LOCATION_INDEX.locations, inventory, locationHasSave());
+  await copyText(text, "Ringkasan semua lokasi yang belum tuntas berhasil disalin.");
+}
+
+function missingListText() {
+  const category = CATEGORY_BY_ID.get(selectedCategory);
+  if (!category || !category.checkable) return "";
+  const rows = getVisibleMissingItems(selectedCategory);
+  return [
+    `Belum dimiliki · ${category.label}`,
+    ...rows.map(item => `${item.name}\t${item.id}\t${item.source || ""}`)
+  ].join("\n");
+}
+
+async function copyMissingList() {
+  await copyText(missingListText(), "Daftar item belum dimiliki berhasil disalin.");
 }
 
 function downloadMissingList() {
@@ -591,12 +924,64 @@ function bindEvents() {
   $("ownedTab").addEventListener("click", () => { activeTab = "owned"; renderSelectedCategory(); });
   $("searchInput").addEventListener("input", event => { searchTerm = event.target.value; renderSelectedCategory(); });
   $("missableOnly").addEventListener("change", event => { onlyMissable = event.target.checked; renderSelectedCategory(); });
-  $("hideSpoilersBtn").addEventListener("click", () => { hideSpoilers = !hideSpoilers; renderSelectedCategory(); });
   $("copyMissingBtn").addEventListener("click", () => void copyMissingList());
   $("downloadMissingBtn").addEventListener("click", downloadMissingList);
   $("excludedSearch").addEventListener("input", renderExcludedList);
   $("excludedCategory").addEventListener("change", renderExcludedList);
+
+  $("categoryViewBtn").addEventListener("click", showCategoryView);
+  $("locationViewBtn").addEventListener("click", openLocationIndex);
+  $("previewLocationsBtn").addEventListener("click", openLocationIndex);
+  $("locationBackBtn").addEventListener("click", () => {
+    if (window.location.hash !== "#lokasi") window.location.hash = "lokasi";
+    else syncLocationRoute(true);
+  });
+  $("locationSearchInput").addEventListener("input", event => {
+    locationSearchTerm = event.target.value;
+    renderLocationIndex();
+  });
+  $("locationCategoryFilter").addEventListener("change", event => {
+    locationCategoryFilter = event.target.value;
+    renderLocationIndex();
+  });
+  $("locationSort").addEventListener("change", event => {
+    locationSort = event.target.value;
+    renderLocationIndex();
+  });
+  $("locationMissableOnly").addEventListener("change", event => {
+    locationOnlyMissable = event.target.checked;
+    renderLocationIndex();
+  });
+  $("locationPurchasableOnly").addEventListener("change", event => {
+    locationOnlyPurchasable = event.target.checked;
+    renderLocationIndex();
+  });
+  $("hideCompleteLocations").addEventListener("change", event => {
+    hideCompleteLocations = event.target.checked;
+    renderLocationIndex();
+  });
+  $("locationDetailGroups").addEventListener("click", event => {
+    const button = event.target.closest("[data-location-status]");
+    if (!button) return;
+    const [category, status] = button.dataset.locationStatus.split(":");
+    if (!Object.hasOwn(locationStatusByCategory, category) || !["missing", "owned"].includes(status)) return;
+    locationStatusByCategory[category] = status;
+    renderLocationDetail();
+  });
+  $("copyLocationListBtn").addEventListener("click", () => void copyLocationList());
+  $("downloadLocationListBtn").addEventListener("click", downloadLocationList);
+  $("copyAllLocationSummaryBtn").addEventListener("click", () => void copyAllLocationSummary());
+  $("hideSpoilersBtn").addEventListener("click", () => {
+    hideSpoilers = !hideSpoilers;
+    if (currentView === "locations") renderLocationBrowser();
+    else renderSelectedCategory();
+    $("hideSpoilersBtn").setAttribute("aria-pressed", String(hideSpoilers));
+    $("hideSpoilersBtn").textContent = `Sembunyikan spoiler: ${hideSpoilers ? "aktif" : "nonaktif"}`;
+  });
+
+  window.addEventListener("hashchange", () => syncLocationRoute(true));
 }
 
 bindEvents();
+syncLocationRoute(false);
 renderAll();

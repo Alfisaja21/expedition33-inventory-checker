@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-20
+
+- Added a **Per Lokasi** collection view with runtime location indexing from existing `where` fields; the existing **Per Kategori** view remains the default.
+- Added location sorting, search across location/item names, category/missable/Chroma-text filters, and an optional hide-completed toggle.
+- Added location detail routes using plain hashes (`#lokasi` and `#lokasi-<slug>`), per-category owned/missing tabs, and shared item-card rendering.
+- Added location checklist links only when a matching area checklist URL exists in the existing how-to `source`; otherwise the detail falls back to the full Pictos and Weapon lists.
+- Added local copy/download text exports for a location and a summary of unfinished locations.
+- Added the **Tanpa data lokasi** section; categories without `where` remain explicitly unlocated.
+- Added support for optional `also_where` alternatives without adding inferred values.
+- Added `js/locations.js` as a pure Node-testable module. `js/parser.js` and all save-reading logic remain unchanged.
+- Snapshot check found 43 unique locations, 326 located Pictos/Weapon items, 315 items without location data, and 29 matching area checklist links.
+
 ## 2026-12-16
 
 - Added `data/weapon_howto.js` with acquisition notes for all 116 mapped Weapon IDs.

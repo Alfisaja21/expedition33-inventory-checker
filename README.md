@@ -7,28 +7,19 @@ Pemeriksa inventaris lokal untuk **Clair Obscur: Expedition 33**. Aplikasi memba
 ## Cara pakai
 
 1. Buka `index.html` langsung di browser modern, atau jalankan melalui server lokal statis.
-2. Cari file save PC di lokasi berikut:
-
-   ```text
-   %LOCALAPPDATA%\Sandfall\Saved\SaveGames\<SteamID>\EXPEDITION_0.sav
-   ```
+2. Cari file `EXPEDITION_0.sav` pada folder `SaveGames` yang dibuat game di penyimpanan lokal Windows. Struktur folder akun dapat berbeda pada setiap instalasi.
 
 3. **Salin** file save ke folder lain terlebih dahulu. Pilih salinannya di aplikasi. Jangan pindahkan atau mengedit file asli.
 4. Setelah file dipilih, aplikasi membaca `InventoryItems` di browser dan menampilkan jumlah dimiliki, belum dimiliki, ID tidak dikenal, serta item yang belum memiliki ID internal.
-5. Pilih kategori untuk membuka tab **Belum dimiliki** atau **Sudah dimiliki**. Gunakan pencarian dan filter. Daftar belum dimiliki dapat disalin atau diunduh.
-6. Tombol **Cari cara dapat** membuka sumber checklist kategori di tab baru. Buka bagian **Statistik & pasif** pada kartu Pictos atau Weapon untuk melihat bonus stat, efek Lumina, elemen, scaling, power maksimum, dan pasif level 4/10/20.
+5. Pilih **Per Kategori** untuk tampilan inventaris seperti biasa, atau **Per Lokasi** untuk melihat ringkasan dan item Pictos/Weapon menurut field `where`. Tampilan lokasi juga dapat dibuka sebelum memilih save melalui tombol **Jelajahi lokasi**; sebelum save hanya jumlah item katalog yang ditampilkan, bukan progres kepemilikan.
+6. Pada detail lokasi, gunakan tab **Belum dimiliki** dan **Sudah dimiliki**, tautan checklist, serta tombol salin/unduh. Pencarian lokasi mencocokkan nama area dan nama item. Filter “bisa dibeli” hanya perkiraan dari kata `Chroma` pada teks cara mendapatkan.
+7. Tombol **Cari cara dapat** membuka sumber checklist item di tab baru. Buka bagian **Statistik & pasif** pada kartu Pictos atau Weapon untuk melihat bonus stat, efek Lumina, elemen, scaling, power maksimum, dan pasif level 4/10/20.
 
 Aplikasi tidak memerlukan akun, server backend, atau koneksi internet untuk membaca file dan menghitung inventaris. Koneksi internet hanya diperlukan jika pengguna sendiri membuka tautan sumber eksternal. Font memakai font sistem.
 
 ## Lokasi file save
 
-Lokasi umum save PC:
-
-```text
-%LOCALAPPDATA%\Sandfall\Saved\SaveGames\<SteamID>\EXPEDITION_0.sav
-```
-
-Folder `<SteamID>` berbeda pada setiap instalasi. Buat salinan sebelum menggunakannya. Jangan memindahkan, mengunggah, atau membagikan save asli untuk memakai aplikasi ini.
+File save PC bernama `EXPEDITION_0.sav` berada di folder `SaveGames` yang dibuat game pada penyimpanan lokal Windows. Struktur subfolder dapat berbeda pada setiap instalasi. Buat salinan sebelum menggunakannya. Jangan memindahkan, mengunggah, atau membagikan save asli untuk memakai aplikasi ini.
 
 ## Kategori yang dapat diperiksa
 
@@ -47,18 +38,20 @@ Total kategori pada katalog mengikuti ID collectible yang telah dipetakan. Weapo
 ## Kategori dan status yang tidak dapat diperiksa
 
 - **Tint:** daftar upgrade ditampilkan sebagai referensi. ID kepemilikannya tidak memiliki pemetaan `InventoryItems` yang tervalidasi.
-- **Boss dan lokasi:** tidak disimpulkan sebagai dimiliki atau belum dimiliki dari `InventoryItems`. Properti tersebut bukan bukti penyelesaian boss atau kunjungan lokasi.
+- **Boss dan kunjungan area:** tidak disimpulkan sebagai selesai atau sudah dikunjungi dari `InventoryItems`. Tampilan Per Lokasi hanya mengelompokkan status kepemilikan Pictos/Weapon menurut field `where`, bukan status kunjungan atau penyelesaian area.
 - **ID tidak dikenal:** ID di save yang tidak cocok dengan katalog collectible maupun daftar definisi yang dikeluarkan. ID tersebut tidak otomatis dianggap collectible.
 - **Item dikeluarkan:** definisi teknis seperti placeholder, test, hidden flag, counter, atau entri non-collectible disimpan terpisah dengan alasan dan sumber.
 
 ## Batasan data
 
 1. Katalog bisa tertinggal dari patch game berikutnya. Snapshot DataTable yang menjadi dasar pemetaan bertanggal 18 Desember 2025. Referensi checklist kategori mencatat pemeriksaan terhadap patch 1.5.6 pada 10 Desember 2026.
-2. Tint, boss, dan lokasi tidak dapat diverifikasi melalui `InventoryItems` dengan pemetaan yang tersedia.
+2. Tint dan penyelesaian boss tidak dapat diverifikasi melalui `InventoryItems` dengan pemetaan yang tersedia. Progres Per Lokasi hanya dihitung dari kepemilikan item yang memiliki `where`, bukan dari status kunjungan area.
 3. Tujuh item belum memiliki ID internal yang dapat dipastikan: Baguette NG+ dan enam Anniversary Haircuts.
 4. Kategori Weapon dan Haircut memiliki item checklist yang ID-nya belum terpetakan. Total pada kartu progres hanya menghitung ID yang sudah tervalidasi.
 5. Daftar item yang dikeluarkan adalah keputusan cakupan katalog saat snapshot dibuat. Pengecualian dari denominator bukan klaim bahwa suatu definisi mustahil muncul dalam semua konteks game.
 6. Catatan cara mendapatkan Pictos dan Weapon ada di `data/pictos_howto.js` dan `data/weapon_howto.js`. Statistik dan pasif kedua kategori ada di `data/item_details.js`. Efek pasif Weapon diringkas dalam Bahasa Indonesia; efek Lumina Picto mengikuti dataset berlisensi MIT dalam bahasa Inggris. Enam Anniversary Haircuts dan Baguette NG+ tetap di luar denominator karena ID save belum terverifikasi.
+7. Indeks lokasi dibangun saat runtime oleh `js/locations.js` dari `E33_CATALOG.items` dan `E33_HOWTO[id].where`. Saat snapshot ini diperiksa terdapat 43 nama lokasi dan 326 item berlokasi (210 Pictos + 116 Weapon). Kategori Haircut, Outfit, Journal, Music Record, dan Quest Item memiliki 315 item tanpa data lokasi; item tersebut ditampilkan terpisah, bukan diberi lokasi perkiraan.
+8. Tautan **Checklist area** hanya ditampilkan bila `E33_HOWTO[id].source` menyediakan halaman checklist area yang sesuai. Jika tidak, detail lokasi tetap menyediakan tautan daftar lengkap Pictos dan Weapon. Field opsional `also_where` didukung untuk lokasi alternatif, tetapi tidak diisi atau ditebak oleh aplikasi. File howto tambahan harus menggabungkan entri ke `window.E33_HOWTO` dengan pola `Object.assign` yang sama dan dimuat di `index.html` sebelum `js/locations.js` serta `js/app.js`.
 
 ## Menjalankan secara lokal
 
@@ -89,7 +82,7 @@ Tidak ada framework, bundler, atau build step.
 2. Perbarui `data/catalog.js` dengan skema `window.E33_CATALOG` dan `data/excluded.js` dengan skema `window.E33_EXCLUDED`.
 3. Pastikan setiap item collectible memiliki ID, kategori, dan `source` yang menuju checklist kategori yang benar. Simpan sumber pemetaan teknis pada `mapping_source`.
 4. Masukkan item yang ID-nya belum terbukti ke `unresolved_items`. Jangan membuat ID pengganti.
-5. Jangan memasukkan snapshot inventory, nama file save, nama akun, SteamID, atau progres pemain ke file publik.
+5. Jangan memasukkan snapshot inventory, nama file save pribadi, nama akun, pengenal akun platform, atau progres pemain ke file publik.
 6. Perbarui tanggal snapshot dan catatan lisensi di `DATA-SOURCES.md`.
 7. Uji dengan save lokal. Jangan menambahkan file save atau hasil audit pribadi ke repository.
 8. Untuk data Picto dari DwarfDog, pertahankan atribusi dan file lisensi `licenses/DwarfDog-Picto-Tracker-MIT.txt` saat mendistribusikan proyek.
