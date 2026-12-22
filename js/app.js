@@ -4,7 +4,7 @@ const HOWTO = window.E33_HOWTO || {};
 const HOWTO_UNRESOLVED = window.E33_HOWTO_UNRESOLVED || {};
 const ITEM_DETAILS = window.E33_ITEM_DETAILS || {};
 const LOCATION_API = window.E33_LOCATIONS_API;
-const LOCATION_INDEX = LOCATION_API.buildLocationIndex(CATALOG, HOWTO);
+const LOCATION_INDEX = LOCATION_API.buildLocationIndex({...CATALOG,locationReferenceItems:[...(window.E33_TINT_LOCATIONS||[]),...(window.E33_EXTRA_LOCATION_REFERENCES||[])]}, HOWTO);
 
 const KNOWN_IDS = new Set(CATALOG.items.map(item => item.id).filter(Boolean));
 const EXCLUDED_IDS = new Set(EXCLUDED.map(item => item.id).filter(Boolean));
@@ -27,7 +27,7 @@ let locationSort = "missing";
 let locationOnlyMissable = false;
 let locationOnlyPurchasable = false;
 let hideCompleteLocations = false;
-const locationStatusByCategory = { weapon: "missing", pictos: "missing" };
+const locationStatusByCategory = Object.fromEntries(LOCATION_API.PRIMARY_CATEGORIES.map(c=>[c,"missing"]));
 
 function $(id) {
   return document.getElementById(id);
@@ -86,8 +86,8 @@ function getExcludedEntriesInSave() {
 function renderTotals() {
   const knownOwned = CATALOG.items.filter(itemIsOwned).length;
   const quantityTotal = [...inventory.values()].reduce((sum, quantity) => sum + quantity, 0);
-  const musicCount = [...inventory.keys()].filter(id => id.startsWith("MusicRecord_")).length;
-  const journalCount = [...inventory.keys()].filter(id => id.startsWith("Journal_")).length;
+  const musicCount = [...inventory.entries()].filter(([id,qty]) => qty > 0 && id.startsWith("MusicRecord_")).length;
+  const journalCount = [...inventory.entries()].filter(([id,qty]) => qty > 0 && id.startsWith("Journal_")).length;
   const excludedCount = getExcludedEntriesInSave().length;
   const unknownCount = getUnknownEntries().length;
 
@@ -95,11 +95,16 @@ function renderTotals() {
     { label: "Entri InventoryItems", value: totalEntries, note: "entri terbaca" },
     { label: "Kuantitas tersimpan", value: quantityTotal, note: "jumlah nilai quantity" },
     { label: "ID collectible cocok", value: knownOwned, note: `dari ${CATALOG.items.length} ID tervalidasi` },
-    { label: "ID belum dipetakan", value: unknownCount, note: `${excludedCount} ID masuk daftar dikeluarkan` },
+    { label: "ID di luar katalog", value: unknownCount, note: `${excludedCount} ID masuk daftar dikeluarkan` },
     { label: "Music Record", value: musicCount, note: "ID dengan prefix MusicRecord_" },
     { label: "Journal", value: journalCount, note: "ID dengan prefix Journal_" }
   ];
 
+  const percent = CATALOG.items.length ? knownOwned / CATALOG.items.length * 100 : 0;
+  $("overallProgress").value = knownOwned;
+  $("overallProgress").max = CATALOG.items.length;
+  $("overallValue").textContent = percent.toFixed(1) + "%";
+  $("overallCount").textContent = `${knownOwned} / ${CATALOG.items.length} ID terpetakan · ${CATALOG.items.length-knownOwned} tidak tercatat`;
   $("totalsStrip").innerHTML = cells.map(cell => `
     <div class="total-cell">
       <span>${escapeHTML(cell.label)}</span>
@@ -432,7 +437,7 @@ function renderItemCard(item, options = {}) {
   return `
     <article class="item-card ${statusKnown ? (owned ? "is-owned" : "is-missing") : ""}">
       <div class="item-card-head">
-        <div><h4>${escapeHTML(item.name)}</h4><code class="item-id">${escapeHTML(item.id)}</code></div>
+        <div><h4>${escapeHTML(item.name)}</h4><code class="item-id">${escapeHTML(item.referenceOnly?"ID save belum terverifikasi":item.id)}</code></div>
         ${status}
       </div>
       ${badges.length ? `<div class="item-badges">${badges.join("")}</div>` : ""}
@@ -464,16 +469,23 @@ function renderItemList(categoryId) {
 }
 
 function renderTintPanel() {
-  const panel = $("tintPanel");
-  const q = searchTerm.trim().toLocaleLowerCase("id");
-  const rows = CATALOG.tint_items.filter(item => !q || item.name.toLocaleLowerCase("id").includes(q));
-  panel.innerHTML = `
-    <h4>Tint: daftar referensi</h4>
-    <p>Daftar ini berisi pickup upgrade. Status kepemilikannya tidak tersedia dari InventoryItems, jadi aplikasi tidak memberi tanda dimiliki atau belum dimiliki.</p>
-    <div class="tint-list">${rows.map(item => `
-      <div class="tint-item"><strong>${escapeHTML(item.name)}</strong><span>ID: TIDAK DITEMUKAN · ${sourceAnchor(item.source, "Checklist")}</span></div>
-    `).join("") || `<div class="empty-list">Tidak ada Tint yang cocok.</div>`}</div>
-  `;
+  const panel=$("tintPanel");
+  const rows=window.E33_TINT_LOCATIONS||[];
+  const labels={HealingTint_Shard:"Healing",EnergyTint_Shard:"Energy",ReviveTint_Shard:"Revive",PartyHealShard:"Chroma Elixir"};
+  const cards=Object.entries(labels).map(([id,label])=>`<div class="tint-item"><strong>${label}</strong><span>Kuantitas shard dalam save: ${locationHasSave()?(inventory.has(id)?inventory.get(id):"tidak ditemukan"):"—"}</span></div>`).join("");
+  const tiers=["Health","Energy","Revive"].map(kind=>{
+    const match=[...inventory].filter(([id,q])=>id.startsWith("Consumable_"+kind+"_Level")&&q>0);
+    return `<div class="tint-item"><strong>Tier ${kind}</strong><span>${match.length?match.map(([id,q])=>escapeHTML(id+" × "+q)).join(", "):"Tidak ditemukan"}</span></div>`;
+  }).join("");
+  panel.innerHTML=`<h4>Tint: data save & 37 lokasi upgrade</h4><p>Nilai mentah dari InventoryItems. Ini bukan jumlah pickup individual; jumlah awal, batas maksimum dan bentuk upgrade dapat berbeda. Status lokasi belum dapat dipastikan.</p><div class="tint-list">${cards}${tiers}</div><h4>Daftar lokasi</h4><div class="tint-list">${rows.map(item=>{const h=HOWTO[item.id]||{};return `<div class="tint-item"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(h.where||"Lokasi belum terverifikasi")} · ${escapeHTML(h.how||"")} · ${sourceAnchor(item.source,"Referensi")} · status belum diketahui</span></div>`}).join("")}</div>`;
+}
+
+function auditHint(id) {
+  if (/^(Merchant_|GradientUnlock_|Quest_)/.test(id)) return "Kemungkinan flag progres atau unlock";
+  if (/^(Consumable_|UpgradeMaterial_|ChromaPack_)/.test(id)) return "Kemungkinan resource atau material";
+  if (/Shard$|^PartyHeal/.test(id)) return "Kemungkinan resource Tint";
+  if (/Foot$/.test(id)) return "Kemungkinan unlock skill Monoco";
+  return "Perlu verifikasi";
 }
 
 function renderAudit() {
@@ -481,7 +493,7 @@ function renderAudit() {
   const excludedInSave = getExcludedEntriesInSave();
   $("unknownCount").textContent = unknown.length;
   $("unknownList").innerHTML = unknown.length
-    ? unknown.map(item => `<div class="audit-row"><code>${escapeHTML(item.id)}</code><span>× ${item.quantity}</span></div>`).join("")
+    ? unknown.map(item => `<div class="audit-row"><code>${escapeHTML(item.id)}<small>${escapeHTML(auditHint(item.id))}</small></code><span>× ${item.quantity}</span></div>`).join("")
     : `<p class="audit-empty">Tidak ada ID tidak dikenal pada file yang dipilih.</p>`;
 
   const unresolved = CATALOG.unresolved_items;
@@ -533,20 +545,20 @@ function highlightLocationMatch(value, query) {
 
 function renderUnlocatedGroups() {
   const groups = LOCATION_API.getUnlocatedGroups(LOCATION_INDEX, inventory, locationHasSave());
-  const visibleGroups = groups.filter(group => group.total > 0);
+  const visibleGroups = groups.filter(group => group.total > 0 && (locationCategoryFilter==="both" || group.category===locationCategoryFilter));
   $("unlocatedGrid").innerHTML = visibleGroups.map(group => {
     const displayLabel = group.category === "journal" ? "Journal Entry" : group.label;
     const count = locationHasSave()
       ? `${group.owned} dimiliki / ${group.total} total`
       : `${group.total} item · pilih file save untuk melihat kepemilikan`;
-    const list = ["pictos", "weapon"].includes(group.category)
-      ? `<ul class="unlocated-item-list">${group.items.map(item => `<li>${escapeHTML(item.name)}</li>`).join("")}</ul>`
+    const list = true
+      ? `<ul class="unlocated-item-list">${group.items.map(item => `<li>${escapeHTML(item.name)} · ${escapeHTML(item.id)}${locationHasSave()?(itemIsOwned(item)?" · tercatat":" · tidak tercatat"):""}</li>`).join("")}</ul>`
       : "";
     return `
       <article class="unlocated-card">
         <h5>${escapeHTML(displayLabel)}</h5>
         <p>${escapeHTML(count)}</p>
-        <p>Belum ada data lokasi untuk kategori ini.</p>
+        <p>Lokasi item berikut belum dapat dipastikan; nama tetap ditampilkan.</p>
         ${sourceAnchor(group.source, `Daftar lengkap ${displayLabel}`)}
         ${list}
       </article>
@@ -580,25 +592,23 @@ function renderLocationIndex() {
     : `${results.length} dari ${LOCATION_INDEX.locationCount} lokasi · jumlah item katalog saja. Pilih file save untuk melihat yang belum dimiliki.`;
 
   const unfinished = hasSave
-    ? LOCATION_INDEX.locations.filter(location => LOCATION_API.getLocationStats(location, inventory, true).missing > 0)
+    ? LOCATION_INDEX.locations.filter(location => {const stat=LOCATION_API.getLocationStats(location,inventory,true); return stat.missing>0 || stat.unknown>0;})
     : [];
   $("copyAllLocationSummaryBtn").disabled = !hasSave || unfinished.length === 0;
 
   const query = locationSearchTerm.trim();
   $("locationIndexList").innerHTML = results.length ? results.map(result => {
     const { location, stats } = result;
-    const complete = hasSave && stats.missing === 0;
+    const complete = hasSave && stats.missing === 0 && stats.unknown === 0;
     const countText = hasSave
-      ? `${stats.missing} belum dimiliki / ${stats.total} item`
+      ? `${stats.missing} belum tercatat / ${stats.known} terpetakan${stats.unknown ? " · "+stats.unknown+" referensi belum terverifikasi" : ""}`
       : `${stats.total} item tercatat`;
-    const progress = hasSave
+    const progress = hasSave && stats.progress !== null
       ? `<div class="location-card-progress" role="progressbar" aria-label="Progres ${escapeHTML(location.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(stats.progress * 100)}"><span style="width:${Math.round(stats.progress * 100)}%"></span></div>`
       : "";
-    const badges = hasSave
-      ? `<span class="weapon-count">Weapon: ${stats.weaponMissing} belum dimiliki</span><span class="picto-count">Pictos: ${stats.pictoMissing} belum dimiliki</span>`
-      : `<span class="weapon-count">Weapon: ${stats.weaponTotal}</span><span class="picto-count">Pictos: ${stats.pictoTotal}</span>`;
+    const badges = Object.entries(stats.categories).map(([category,v])=>`<span>${escapeHTML(CATEGORY_BY_ID.get(category)?.label||category)}: ${hasSave ? v.missing+" belum tercatat"+(v.unknown?" · "+v.unknown+" referensi":"") : v.total}</span>`).join("");
     const matchItems = query && !result.locationMatches
-      ? `<ul class="location-match-list">${result.matchedItems.slice(0, 5).map(item => `<li>${highlightLocationMatch(item.name, query)} <small>· ${item.category === "weapon" ? "Weapon" : "Picto"}</small></li>`).join("")}${result.matchedItemCount > 5 ? `<li>dan ${result.matchedItemCount - 5} item lain…</li>` : ""}</ul>`
+      ? `<ul class="location-match-list">${result.matchedItems.slice(0, 5).map(item => `<li>${highlightLocationMatch(item.name, query)} <small>· ${escapeHTML(CATEGORY_BY_ID.get(item.category)?.label||item.category)}</small></li>`).join("")}${result.matchedItemCount > 5 ? `<li>dan ${result.matchedItemCount - 5} item lain…</li>` : ""}</ul>`
       : (query ? `<p class="location-match-list">Nama lokasi cocok dengan pencarian.</p>` : "");
     return `
       <a class="location-card ${complete ? "is-complete" : ""}" href="#lokasi-${escapeHTML(location.slug)}">
@@ -618,10 +628,13 @@ function renderLocationIndex() {
 }
 
 function renderLocationCategoryGroup(location, category, hasSave) {
-  const items = location.items.filter(item => item.category === category);
-  if (!items.length) return "";
+  const allItems = location.items.filter(item => item.category === category);
+  const references=allItems.filter(item=>item.referenceOnly);
+  const items=allItems.filter(item=>!item.referenceOnly);
+  if (!allItems.length) return "";
 
-  const label = category === "weapon" ? "Weapon" : "Pictos";
+  const label = CATEGORY_BY_ID.get(category)?.label || category;
+  if(category==="tint")return `<section class="location-category-group"><h5>Tint / Shape (${allItems.length})</h5><p>Status pickup individu belum dapat diverifikasi dari save.</p>${allItems.map(item=>renderItemCard(item,{statusKnown:false,showHowTo:true})).join("")}</section>`;
   const status = locationStatusByCategory[category] || "missing";
   const ownedCount = hasSave ? items.filter(item => itemIsOwned(item)).length : null;
   const missingCount = hasSave ? items.length - ownedCount : null;
@@ -645,6 +658,7 @@ function renderLocationCategoryGroup(location, category, hasSave) {
         <span class="location-category-total">${escapeHTML(totalLabel)}</span>
       </div>
       ${tabs}
+      ${references.length ? `<p>${references.length} item referensi tanpa ID save terverifikasi</p>${references.map(item=>renderItemCard(item,{statusKnown:false,showHowTo:true})).join("")}` : ""}
       <div class="location-category-items">
         ${rows.length ? rows.map(item => renderItemCard(item, {
           statusKnown: hasSave,
@@ -672,7 +686,7 @@ function renderLocationDetail() {
   $("locationDetailView").hidden = false;
   $("locationDetailTitle").textContent = location.name;
   $("locationDetailSummary").textContent = hasSave
-    ? `${stats.missing} belum dimiliki · ${stats.owned} dimiliki · ${stats.total} item di lokasi ini`
+    ? `${stats.missing} belum tercatat · ${stats.owned} tercatat · ${stats.unknown} referensi tanpa status · ${stats.total} item di lokasi ini`
     : `${stats.total} item tercatat · pilih file save untuk melihat status kepemilikan`;
   $("locationDetailNoSave").hidden = hasSave;
 
@@ -683,12 +697,9 @@ function renderLocationDetail() {
   const fullWeapon = sourceAnchor(LOCATION_INDEX.categoryListUrls.weapon, "Daftar lengkap Weapon");
   $("locationDetailLinks").innerHTML = [areaLink, fullPicto, fullWeapon].filter(Boolean).join("");
 
-  $("copyLocationListBtn").disabled = !hasSave || stats.missing === 0;
-  $("downloadLocationListBtn").disabled = !hasSave || stats.missing === 0;
-  $("locationDetailGroups").innerHTML = [
-    renderLocationCategoryGroup(location, "weapon", hasSave),
-    renderLocationCategoryGroup(location, "pictos", hasSave)
-  ].join("");
+  $("copyLocationListBtn").disabled = !hasSave || stats.missing === 0 && stats.unknown === 0;
+  $("downloadLocationListBtn").disabled = !hasSave || stats.missing === 0 && stats.unknown === 0;
+  $("locationDetailGroups").innerHTML = LOCATION_API.PRIMARY_CATEGORIES.map(category=>renderLocationCategoryGroup(location,category,hasSave)).join("");
 }
 
 function renderLocationBrowser() {
@@ -761,20 +772,36 @@ function parseLocationHash() {
   return { view: "category", slug: "" };
 }
 
+let lastLocationSlug = "";
+
 function syncLocationRoute(shouldFocus = false) {
   const route = parseLocationHash();
   currentView = route.view;
   currentLocationSlug = route.slug;
   if (currentLocationSlug && !LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug)) {
     currentLocationSlug = "";
+    // Hash lokasi yang tidak dikenal dirapikan kembali ke indeks.
+    if (window.history && window.history.replaceState) window.history.replaceState(null, "", "#lokasi");
   }
+  const cameFromDetail = Boolean(lastLocationSlug) && !currentLocationSlug;
+  const returnSlug = lastLocationSlug;
+  lastLocationSlug = currentLocationSlug;
   renderCollectionView();
   if (shouldFocus && currentView === "locations") {
-    const target = currentLocationSlug && LOCATION_API.findLocationBySlug(LOCATION_INDEX.locations, currentLocationSlug)
-      ? $("locationDetailTitle")
-      : $("collection-title");
+    if (currentLocationSlug) {
+      const title = $("locationDetailTitle");
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: "start" });
+      return;
+    }
+    // Kembali dari detail: fokus ke kartu lokasi yang tadi dibuka, bukan ke judul bagian.
+    const card = cameFromDetail
+      ? [...document.querySelectorAll("#locationIndexList a.location-card")]
+          .find(anchor => anchor.getAttribute("href") === `#lokasi-${returnSlug}`)
+      : null;
+    const target = card || $("collection-title");
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "start" });
+    target.scrollIntoView({ block: card ? "center" : "start" });
   }
 }
 
@@ -816,8 +843,9 @@ async function copyText(text, successMessage) {
       temporary.style.opacity = "0";
       document.body.appendChild(temporary);
       temporary.select();
-      document.execCommand("copy");
+      const copied = document.execCommand("copy");
       temporary.remove();
+      if (!copied) throw new Error("copy-failed");
     }
     setStatusMessage(successMessage, "good");
   } catch {
@@ -839,6 +867,20 @@ function downloadLocationList() {
 async function copyAllLocationSummary() {
   const text = LOCATION_API.serializeLocationSummary(LOCATION_INDEX.locations, inventory, locationHasSave());
   await copyText(text, "Ringkasan semua lokasi yang belum tuntas berhasil disalin.");
+}
+
+function allProgressReport() {
+  const lines = ["E33 Inventory Checker — laporan koleksi lokal", "Status berdasarkan ID dengan quantity > 0; bukan persentase game atau achievement.", ""];
+  for (const cat of CATALOG.categories.filter(c => c.checkable)) {
+    const stats = categoryStats(cat.id);
+    lines.push(`${cat.label}: ${stats.owned}/${stats.total} terpetakan`);
+    for (const item of categoryItems(cat.id).filter(item => !itemIsOwned(item))) {
+      lines.push(`[ ] ${item.name}`);
+    }
+    lines.push("");
+  }
+  lines.push("ID belum terverifikasi: " + CATALOG.unresolved_items.length, "Tint: status upgrade tidak dapat dipastikan dari InventoryItems.");
+  return lines.join("\n");
 }
 
 function missingListText() {
@@ -871,7 +913,7 @@ function downloadLocalFile(filename, content, type) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function setStatusMessage(message, state = "") {
@@ -880,19 +922,48 @@ function setStatusMessage(message, state = "") {
   status.innerHTML = `<span class="status-mark" aria-hidden="true"></span><span>${escapeHTML(message)}</span>`;
 }
 
+if (window.e33Desktop) {
+  window.E33_loadSaveBuffer = async (buffer, label) => {
+    const previous = [inventory, totalEntries, currentFileName, currentFileSize];
+    const position = [window.scrollX, window.scrollY];
+    try {
+      await loadSave(new File([buffer], label, { type: "application/octet-stream" }));
+      if (!locationHasSave() || $("status").classList.contains("error")) throw new Error("Save belum lengkap.");
+      return [...inventory.entries()].filter(([id,qty]) => qty > 0 && KNOWN_IDS.has(id)).map(([id]) => id);
+    } catch (error) {
+      [inventory, totalEntries, currentFileName, currentFileSize] = previous;
+      renderAll();
+      setStatusMessage("Save belum siap. Data valid terakhir dipertahankan.", "warn");
+      throw error;
+    } finally {
+      window.scrollTo({ left: position[0], top: position[1], behavior: "instant" });
+    }
+  };
+}
+
+let manualReadSequence = 0;
 async function handleSelectedFile(file) {
+  if (window.e33Desktop && file) {
+    window.dispatchEvent(new CustomEvent("e33-local", { detail: file }));
+    return;
+  }
   if (!file) return;
-  inventory = new Map();
-  totalEntries = null;
-  currentFileName = "";
-  currentFileSize = 0;
-  renderAll();
+  const token = ++manualReadSequence;
   setStatusMessage("Membaca file secara lokal…");
-  await loadSave(file);
-  renderAll();
+  try {
+    if (!/\.sav$/i.test(file.name) || !file.size || file.size > MAX_SAVE_BYTES) throw new Error("Pilih file .sav lokal yang valid, maksimum 50 MiB.");
+    const buffer = await file.arrayBuffer();
+    if (token !== manualReadSequence) return;
+    await loadSave(new File([buffer], "Inventory.sav"));
+  } catch (error) {
+    if (token === manualReadSequence) setStatusMessage((error.message || "Gagal membaca save.") + " Data terakhir dipertahankan.", "error");
+  }
 }
 
 function bindEvents() {
+  $("exportProgressBtn").addEventListener("click", () => {
+    if (locationHasSave()) downloadLocalFile("e33_laporan_koleksi.txt", allProgressReport(), "text/plain;charset=utf-8");
+  });
   $("chooseBtn").addEventListener("click", () => $("saveInput").click());
   $("saveInput").addEventListener("change", event => {
     const file = event.target.files && event.target.files[0];

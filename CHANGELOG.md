@@ -1,25 +1,24 @@
 # Changelog
 
-## 2026-12-20
+## 0.3.2
+- Penyelarasan versi distribusi Windows x64 (0.3.2), metadata package.json, footer UI, dan dokumentasi rilis.
 
-- Added a **Per Lokasi** collection view with runtime location indexing from existing `where` fields; the existing **Per Kategori** view remains the default.
-- Added location sorting, search across location/item names, category/missable/Chroma-text filters, and an optional hide-completed toggle.
-- Added location detail routes using plain hashes (`#lokasi` and `#lokasi-<slug>`), per-category owned/missing tabs, and shared item-card rendering.
-- Added location checklist links only when a matching area checklist URL exists in the existing how-to `source`; otherwise the detail falls back to the full Pictos and Weapon lists.
-- Added local copy/download text exports for a location and a summary of unfinished locations.
-- Added the **Tanpa data lokasi** section; categories without `where` remain explicitly unlocated.
-- Added support for optional `also_where` alternatives without adding inferred values.
-- Added `js/locations.js` as a pure Node-testable module. `js/parser.js` and all save-reading logic remain unchanged.
-- Snapshot check found 43 unique locations, 326 located Pictos/Weapon items, 315 items without location data, and 29 matching area checklist links.
+## 0.3.0
+- Jam modifikasi save terpisah dari jam pembacaan, opsi ikuti slot terbaru.
+- Indeks lokasi untuk semua kategori, termasuk 37 referensi Tint/Shape dan dua referensi ID belum pasti.
+- Data jumlah shard dan tier mentah dari save. Filter dan statistik lokasi tidak menghitung referensi sebagai item belum dimiliki.
 
-## 2026-12-16
+## 0.2.0 (2026-12-22, pre-release)
 
-- Added `data/weapon_howto.js` with acquisition notes for all 116 mapped Weapon IDs.
-- Added `data/item_details.js` with stat and passive data for 210 Pictos and 116 Weapons.
-- Picto cards now show source stat bonuses, Lumina cost, and Lumina effect.
-- Weapon cards now show maximum power, element, scaling at the source level, Level 33 scaling, and passive unlocks at weapon levels 4, 10, and 20.
-- Added a special Baguette NG+ reference card with character variants. It remains outside the inventory denominator because no verified `InventoryItems` ID is available.
-- Added Indonesian paraphrases for Weapon passive descriptions.
-- Corrected four Weapon display labels while preserving their internal IDs: `Chaliso`, `Dualim`, `Troubadum`, and `VD_Verso_2`.
-- Added the DwarfDog Picto Tracker MIT notice and updated source documentation.
-- Recorded source discrepancies for Esquim and Baguette power values, and missing Level 33 scaling for Cannaro.
+- Memetakan lima ID Anniversary Haircut (Maelle, Lune, Sciel, Verso, Monoco) yang ditemukan dalam pengujian save lokal. Gustave dan Baguette NG+ tetap unresolved.
+- Total katalog terpetakan 641 → 646; unresolved 7 → 2.
+- Mengganti pemindaian kandidat map heuristik dengan validasi layout GVAS NameProperty:IntProperty yang diamati, termasuk panjang payload, batas ukuran, jumlah entri, duplikasi, dan kasus ambigu.
+- Menangani map kosong, save tidak sah dan file terpotong; mempertahankan inventaris terakhir saat pembacaan gagal.
+- Ringkasan progres seluruh katalog dan laporan TXT semua kategori.
+- Label audit kemungkinan jenis ID di luar katalog; tidak menyatakan dugaan tersebut sebagai validasi.
+- Memperbaiki notifikasi item baru agar hanya ID katalog dengan kuantitas positif dihitung.
+- Dokumentasi build, sumber, batas pengujian, workflow CI, dan 11 uji unit.
+- Mempertahankan desain arsip ekspedisi, mode spoiler, lokasi, dan integrasi Electron.
+
+## 0.1.0
+- Versi distribusi yang diberikan pemilik proyek.

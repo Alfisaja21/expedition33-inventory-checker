@@ -2534,3 +2534,14 @@ window.E33_HOWTO = Object.assign(window.E33_HOWTO || {}, {
     "patch": null
   }
 });
+
+// Anniversary cosmetics: patch 1.5.5 confirms the five characters and merchant area.
+for (const name of ["Maelle","Lune","Sciel","Verso","Monoco"]) {
+  window.E33_HOWTO["Face"+name+"_Anniversary"] = {
+    name: name+" - Anniversary Haircut",
+    where: "The Continent",
+    how: "Cari Gestral Merchant dekat Grosse Tête di peta dunia.",
+    missable: false,
+    source: "https://steamdb.info/patchnotes/22888437/"
+  };
+}

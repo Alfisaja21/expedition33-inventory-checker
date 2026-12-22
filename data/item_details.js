@@ -4761,7 +4761,7 @@ window.E33_ITEM_DETAILS = Object.assign(window.E33_ITEM_DETAILS || {}, {
       "dataNote": "",
       "passiveLanguage": "Ringkasan Bahasa Indonesia, bukan kutipan langsung."
     },
-    "VD_Verso_2": {
+    "VD_Verso_3": {
       "name": "Esquiso",
       "sourceLevel": 33,
       "maxPower": 3551,

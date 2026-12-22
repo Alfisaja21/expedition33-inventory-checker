@@ -1,0 +1,21 @@
+#e33bar {
+  background: var(--teal-deep);
+  color: var(--paper-bright);
+  padding: 12px 4vw;
+  border-bottom: 4px solid var(--yellow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  font: 14px/1.45 system-ui,sans-serif;
+}
+#e33bar strong {font: bold 18px Georgia,serif; flex: 1 1 320px; overflow-wrap:anywhere}
+#e33bar select, #e33bar button {
+  color:var(--teal-deep); background:var(--paper);
+  padding:7px 10px; border:1px solid var(--steel-light);
+  border-radius:5px; font:inherit; max-width:100%; cursor:pointer;
+}
+#e33bar button:first-of-type {background:var(--yellow);font-weight:bold}
+#e33bar :focus-visible {outline:3px solid var(--coral);outline-offset:2px}
+#e33bar input {accent-color:var(--yellow)}
+#e33bar output:not(:empty){color:var(--yellow);flex-basis:100%}

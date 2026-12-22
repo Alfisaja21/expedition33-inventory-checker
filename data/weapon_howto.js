@@ -176,7 +176,7 @@ window.E33_HOWTO = Object.assign(window.E33_HOWTO || {}, {
     "patch": "halaman panduan tidak menyebut patch spesifik; metadata master memakai referensi patch 1.5.6 (diperiksa 2026-12-10)",
     "catalog_name": "Sucetton"
   },
-  "VD_Verso_2": {
+  "VD_Verso_3": {
     "name": "Esquiso",
     "how": "Di Root of All Evil, kalahkan Osquio.",
     "where": "Verso's Drafts",
@@ -185,12 +185,12 @@ window.E33_HOWTO = Object.assign(window.E33_HOWTO || {}, {
     "source": "https://game-checklists.com/expedition33/versos-drafts-dlc-checklist.html",
     "verification_source": "https://game-checklists.com/expedition33/all-weapons.html",
     "id_mapping_source": "https://raw.githubusercontent.com/MahmoudHamdy02/e33tracker/main/src/Parser.cpp",
-    "confidence": "pasti",
+    "confidence": "observed_save_and_named_definition",
     "spoiler": true,
     "conflict": "",
     "source_date": "tanggal publikasi halaman lokasi tidak selalu ditampilkan; checklist utama bertanggal 2026-04-04",
     "patch": "halaman panduan tidak menyebut patch spesifik; metadata master memakai referensi patch 1.5.6 (diperiksa 2026-12-10)",
-    "catalog_name": "Sucreso"
+    "catalog_name": "Esquiso"
   },
   "VD_Verso_1": {
     "name": "Sucreso",

@@ -1,16 +1,17 @@
 window.E33_CATALOG = {
   "metadata": {
     "game": "Clair Obscur: Expedition 33",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "catalog_source_snapshot": "2025-12-18T16:23:17Z",
-    "reference_game_patch": "1.5.6 (reference checklist reports checked against 1.5.6 on 2026-12-10)",
+    "reference_game_patch": "1.5.6 (rujukan patch; pengujian terbatas satu save lokal)",
     "checklist_reference_checked": "2026-12-10",
     "catalog_scope": "Daftar collectible yang memiliki ID save tervalidasi, ditambah entri unresolved dan Tint yang tidak dapat diperiksa dari InventoryItems.",
-    "privacy": "Tidak ada data save atau progres pemain di dalam file katalog ini."
+    "privacy": "Tidak ada data save atau progres pemain di dalam file katalog ini.",
+    "catalog_reviewed": "2026-12-22"
   },
   "summary": {
-    "validated_inventory_id_items": 641,
-    "unresolved_collectibles": 7,
+    "validated_inventory_id_items": 646,
+    "unresolved_collectibles": 2,
     "tint_upgrades_not_mapped_to_inventoryitems": 37,
     "excluded_raw_definitions": 172
   },
@@ -36,9 +37,9 @@ window.E33_CATALOG = {
     {
       "id": "haircut",
       "label": "Haircut",
-      "total": 115,
+      "total": 120,
       "checkable": true,
-      "unresolved": 6,
+      "unresolved": 1,
       "checklist_total": 121,
       "source": "https://game-checklists.com/expedition33/all-haircuts.html"
     },
@@ -2979,13 +2980,14 @@ window.E33_CATALOG = {
       "availability_status": "confirmed_obtainable"
     },
     {
-      "id": "VD_Verso_2",
+      "id": "VD_Verso_3",
       "name": "Esquiso",
       "category": "weapon",
       "source": "https://game-checklists.com/expedition33/all-weapons.html",
-      "mapping_source": "https://raw.githubusercontent.com/MahmoudHamdy02/e33tracker/main/src/Parser.cpp",
-      "confidence": "pasti",
-      "availability_status": "confirmed_obtainable"
+      "mapping_source": "https://raw.githubusercontent.com/Infarctus/CO-E33_Save_editor/reactjs/originalGameMapping/DT_jRPG_Items_Composite.json",
+      "confidence": "observed_save_and_named_definition",
+      "availability_status": "confirmed_obtainable",
+      "note": "VD_Verso_3 tercatat di InventoryItems dan struktur instance senjata pada save uji; definisi awal menamai ID ini Esquiso. Pengguna mengonfirmasi memperoleh Esquiso dari Osquio. VD_Verso_2 tidak teramati dan tidak dipakai sebagai alias."
     },
     {
       "id": "Veremum",
@@ -5857,6 +5859,56 @@ window.E33_CATALOG = {
       "mapping_source": "https://raw.githubusercontent.com/Infarctus/CO-E33_Save_editor/reactjs/originalGameMapping/DT_QuestItems.json",
       "confidence": "pasti",
       "availability_status": "confirmed_obtainable"
+    },
+    {
+      "id": "FaceMaelle_Anniversary",
+      "name": "Maelle - Anniversary Haircut",
+      "category": "haircut",
+      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
+      "mapping_source": "https://steamdb.info/patchnotes/22888437/",
+      "confidence": "observed_save_id",
+      "availability_status": "confirmed_obtainable",
+      "note": "ID ditemukan dalam InventoryItems pada pengujian lokal. Nama karakter sesuai pengumuman patch 1.5.5; tidak menyertakan save pemain."
+    },
+    {
+      "id": "FaceLune_Anniversary",
+      "name": "Lune - Anniversary Haircut",
+      "category": "haircut",
+      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
+      "mapping_source": "https://steamdb.info/patchnotes/22888437/",
+      "confidence": "observed_save_id",
+      "availability_status": "confirmed_obtainable",
+      "note": "ID ditemukan dalam InventoryItems pada pengujian lokal. Nama karakter sesuai pengumuman patch 1.5.5; tidak menyertakan save pemain."
+    },
+    {
+      "id": "FaceSciel_Anniversary",
+      "name": "Sciel - Anniversary Haircut",
+      "category": "haircut",
+      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
+      "mapping_source": "https://steamdb.info/patchnotes/22888437/",
+      "confidence": "observed_save_id",
+      "availability_status": "confirmed_obtainable",
+      "note": "ID ditemukan dalam InventoryItems pada pengujian lokal. Nama karakter sesuai pengumuman patch 1.5.5; tidak menyertakan save pemain."
+    },
+    {
+      "id": "FaceVerso_Anniversary",
+      "name": "Verso - Anniversary Haircut",
+      "category": "haircut",
+      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
+      "mapping_source": "https://steamdb.info/patchnotes/22888437/",
+      "confidence": "observed_save_id",
+      "availability_status": "confirmed_obtainable",
+      "note": "ID ditemukan dalam InventoryItems pada pengujian lokal. Nama karakter sesuai pengumuman patch 1.5.5; tidak menyertakan save pemain."
+    },
+    {
+      "id": "FaceMonoco_Anniversary",
+      "name": "Monoco - Anniversary Haircut",
+      "category": "haircut",
+      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
+      "mapping_source": "https://steamdb.info/patchnotes/22888437/",
+      "confidence": "observed_save_id",
+      "availability_status": "confirmed_obtainable",
+      "note": "ID ditemukan dalam InventoryItems pada pengujian lokal. Nama karakter sesuai pengumuman patch 1.5.5; tidak menyertakan save pemain."
     }
   ],
   "unresolved_items": [
@@ -5875,61 +5927,6 @@ window.E33_CATALOG = {
       "id": null,
       "id_status": "TIDAK DITEMUKAN",
       "name": "Gustave - Anniversary Haircut",
-      "category": "haircut",
-      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
-      "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
-      "confidence": "TIDAK DITEMUKAN",
-      "availability_status": "confirmed_obtainable_id_unresolved",
-      "note": "Haircut Anniversary ditambahkan pada patch 1.5.5. PlatChecker menyatakan save keys Anniversary belum terkonfirmasi; DataTable snapshot yang tersedia bertanggal 2025-12-18, sebelum patch tersebut."
-    },
-    {
-      "id": null,
-      "id_status": "TIDAK DITEMUKAN",
-      "name": "Maelle - Anniversary Haircut",
-      "category": "haircut",
-      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
-      "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
-      "confidence": "TIDAK DITEMUKAN",
-      "availability_status": "confirmed_obtainable_id_unresolved",
-      "note": "Haircut Anniversary ditambahkan pada patch 1.5.5. PlatChecker menyatakan save keys Anniversary belum terkonfirmasi; DataTable snapshot yang tersedia bertanggal 2025-12-18, sebelum patch tersebut."
-    },
-    {
-      "id": null,
-      "id_status": "TIDAK DITEMUKAN",
-      "name": "Lune - Anniversary Haircut",
-      "category": "haircut",
-      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
-      "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
-      "confidence": "TIDAK DITEMUKAN",
-      "availability_status": "confirmed_obtainable_id_unresolved",
-      "note": "Haircut Anniversary ditambahkan pada patch 1.5.5. PlatChecker menyatakan save keys Anniversary belum terkonfirmasi; DataTable snapshot yang tersedia bertanggal 2025-12-18, sebelum patch tersebut."
-    },
-    {
-      "id": null,
-      "id_status": "TIDAK DITEMUKAN",
-      "name": "Sciel - Anniversary Haircut",
-      "category": "haircut",
-      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
-      "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
-      "confidence": "TIDAK DITEMUKAN",
-      "availability_status": "confirmed_obtainable_id_unresolved",
-      "note": "Haircut Anniversary ditambahkan pada patch 1.5.5. PlatChecker menyatakan save keys Anniversary belum terkonfirmasi; DataTable snapshot yang tersedia bertanggal 2025-12-18, sebelum patch tersebut."
-    },
-    {
-      "id": null,
-      "id_status": "TIDAK DITEMUKAN",
-      "name": "Verso - Anniversary Haircut",
-      "category": "haircut",
-      "source": "https://game-checklists.com/expedition33/all-haircuts.html",
-      "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
-      "confidence": "TIDAK DITEMUKAN",
-      "availability_status": "confirmed_obtainable_id_unresolved",
-      "note": "Haircut Anniversary ditambahkan pada patch 1.5.5. PlatChecker menyatakan save keys Anniversary belum terkonfirmasi; DataTable snapshot yang tersedia bertanggal 2025-12-18, sebelum patch tersebut."
-    },
-    {
-      "id": null,
-      "id_status": "TIDAK DITEMUKAN",
-      "name": "Monoco - Anniversary Haircut",
       "category": "haircut",
       "source": "https://game-checklists.com/expedition33/all-haircuts.html",
       "verification_source": "https://steamcommunity.com/app/1903340/announcements/",
@@ -6269,10 +6266,10 @@ window.E33_CATALOG = {
       "requested_target": 105,
       "current_reference_total": 121,
       "difference_current_minus_requested": 16,
-      "id_mapped_total": 115,
-      "id_unresolved_total": 6,
+      "id_mapped_total": 120,
+      "id_unresolved_total": 1,
       "save_checkable": true,
-      "reason": "Dedicated checklist lists 121: 83 base + 32 Thank You Update + 6 Anniversary. The old 105 target is 16 lower. 115 non-Anniversary IDs are mapped; 6 Anniversary IDs are unresolved.",
+      "reason": "121 menurut checklist, 115 ID sebelumnya dan lima ID Anniversary teramati langsung pada satu save lokal. ID Gustave belum terverifikasi.",
       "source": "https://game-checklists.com/expedition33/all-haircuts.html",
       "comparison_source": "https://www.useclear.com/list/clair-obscur-expedition-33-checklist/"
     },
@@ -6422,6 +6419,10 @@ window.E33_CATALOG = {
     {
       "key": "anniversary_official_patch",
       "url": "https://steamcommunity.com/app/1903340/announcements/"
+    },
+    {
+      "key": "anniversary_patch_1_5_5",
+      "url": "https://steamdb.info/patchnotes/22888437/"
     }
   ]
 };

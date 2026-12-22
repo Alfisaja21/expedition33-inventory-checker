@@ -5,7 +5,7 @@
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this), function () {
   "use strict";
 
-  const PRIMARY_CATEGORIES = ["weapon", "pictos"];
+  const PRIMARY_CATEGORIES = ["weapon", "pictos", "haircut", "outfit", "journal", "music_record", "quest_item", "tint"];
 
   function normalizeSearch(value) {
     return String(value ?? "")
@@ -61,7 +61,7 @@
   }
 
   function buildLocationIndex(catalog, howtoById) {
-    const items = Array.isArray(catalog?.items) ? catalog.items : [];
+    const items = [...(catalog?.items || []), ...(catalog?.locationReferenceItems || [])];
     const howto = howtoById || {};
     const locationsByName = new Map();
     const categoryListUrls = Object.fromEntries(
@@ -153,35 +153,17 @@
   }
 
   function getLocationStats(location, inventory, hasSave = inventory !== null && inventory !== undefined) {
-    if (!hasSave) {
-      return {
-        total: location.items.length,
-        owned: null,
-        missing: null,
-        weaponTotal: location.items.filter(item => item.category === "weapon").length,
-        pictoTotal: location.items.filter(item => item.category === "pictos").length,
-        weaponMissing: null,
-        pictoMissing: null,
-        progress: null
-      };
+    const items=location.items;
+    const known=items.filter(i=>!i.referenceOnly);
+    const owned=hasSave?known.filter(i=>getQuantity(inventory,i.id)>0).length:null;
+    const categories={};
+    for(const item of items){
+      const row=categories[item.category] ||= {total:0,missing:0,unknown:0};
+      row.total++;
+      if(item.referenceOnly || !hasSave)row.unknown++;
+      else if(getQuantity(inventory,item.id)<=0)row.missing++;
     }
-
-    const ownedItems = location.items.filter(item => getQuantity(inventory, item.id) > 0);
-    const missingItems = location.items.filter(item => getQuantity(inventory, item.id) <= 0);
-    const weaponMissing = missingItems.filter(item => item.category === "weapon").length;
-    const pictoMissing = missingItems.filter(item => item.category === "pictos").length;
-    const total = location.items.length;
-    const owned = ownedItems.length;
-    return {
-      total,
-      owned,
-      missing: total - owned,
-      weaponTotal: location.items.filter(item => item.category === "weapon").length,
-      pictoTotal: location.items.filter(item => item.category === "pictos").length,
-      weaponMissing,
-      pictoMissing,
-      progress: total ? owned / total : 1
-    };
+    return {total:items.length,known:known.length,unknown:items.length-known.length,owned,missing:hasSave?known.length-owned:null,progress:hasSave&&known.length?owned/known.length:null,categories};
   }
 
   function filterLocationIndex(locations, options = {}) {
@@ -199,7 +181,7 @@
         if (category !== "both" && item.category !== category) return false;
         const howto = item.howto || {};
         if (onlyMissable && howto.missable !== true) return false;
-        if (onlyPurchasable && !/chroma/i.test(String(howto.how || ""))) return false;
+        if (onlyPurchasable && !howto.purchasable && !/chroma/i.test(String(howto.how || ""))) return false;
         return true;
       });
 
@@ -207,11 +189,12 @@
       const itemMatches = query
         ? eligibleItems.filter(item => normalizeSearch(`${item.name} ${item.id}`).includes(query))
         : eligibleItems;
-      if (query && !locationMatches && !itemMatches.length) continue;
+      if (!eligibleItems.length || (query && !locationMatches && !itemMatches.length)) continue;
       if (!query && !eligibleItems.length) continue;
 
-      const stats = getLocationStats(location, inventory, hasSave);
-      if (hasSave && hideComplete && stats.missing === 0) continue;
+      const filteredLocation={...location,items:locationMatches?eligibleItems:itemMatches};
+      const stats = getLocationStats(filteredLocation, inventory, hasSave);
+      if (hasSave && hideComplete && stats.missing === 0 && stats.unknown === 0) continue;
 
       results.push({
         location,
@@ -255,7 +238,7 @@
     }
     return [...groups.entries()].map(([category, items]) => {
       const meta = categoryMeta.get(category);
-      const owned = hasSave ? items.filter(item => getQuantity(inventory, item.id) > 0).length : null;
+      const owned = hasSave ? items.filter(item => !item.referenceOnly && getQuantity(inventory, item.id) > 0).length : null;
       return {
         category,
         label: meta?.label || category,
@@ -271,7 +254,7 @@
   function serializeLocationList(location, inventory, hasSave = inventory !== null && inventory !== undefined, hideSpoilers = true) {
     if (!hasSave || !location) return "";
     const stats = getLocationStats(location, inventory, true);
-    const missingItems = location.items.filter(item => getQuantity(inventory, item.id) <= 0);
+    const missingItems = location.items.filter(item => !item.referenceOnly && getQuantity(inventory, item.id) <= 0);
     const lines = [
       `DAFTAR LOKASI — ${location.name}`,
       `${stats.missing} belum dimiliki dari ${stats.total} item berlokasi`,
@@ -281,7 +264,7 @@
     for (const category of PRIMARY_CATEGORIES) {
       const categoryItems = missingItems.filter(item => item.category === category);
       if (!categoryItems.length) continue;
-      lines.push(category === "weapon" ? "WEAPON" : "PICTOS");
+      lines.push(category.toUpperCase().replaceAll("_"," "));
       for (const item of categoryItems) {
         lines.push(`- ${item.name} [${item.id}]${item.alternative ? " (lokasi alternatif)" : ""}`);
         const howto = item.howto || {};
@@ -296,6 +279,11 @@
       }
       lines.push("");
     }
+    const refs=location.items.filter(i=>i.referenceOnly);
+    if(refs.length) {
+      lines.push("REFERENSI — STATUS BELUM DAPAT DIPASTIKAN");
+      for(const item of refs)lines.push("- "+item.name+" | "+(item.howto?.how||"")+" | "+(item.source||""));
+    }
     return lines.join("\n").trim();
   }
 
@@ -303,7 +291,7 @@
     if (!hasSave) return "";
     const unfinished = (locations || [])
       .map(location => ({ location, stats: getLocationStats(location, inventory, true) }))
-      .filter(entry => entry.stats.missing > 0)
+      .filter(entry => entry.stats.missing > 0 || entry.stats.unknown > 0)
       .sort((a, b) => b.stats.missing - a.stats.missing || a.location.name.localeCompare(b.location.name, "id"));
     const lines = [
       "RINGKASAN LOKASI — EXPEDITION 33",
@@ -311,7 +299,7 @@
       ""
     ];
     for (const { location, stats } of unfinished) {
-      lines.push(`- ${location.name}: ${stats.missing} belum dimiliki / ${stats.total}`);
+      lines.push(`- ${location.name}: ${stats.missing} belum tercatat / ${stats.known} terpetakan; ${stats.unknown} referensi`);
     }
     return lines.join("\n").trim();
   }

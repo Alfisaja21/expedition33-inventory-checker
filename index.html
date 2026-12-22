@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1B3A4B">
   <meta name="description" content="Pemeriksa inventaris lokal untuk Clair Obscur: Expedition 33. File save diproses di browser, tanpa diunggah.">
@@ -12,9 +13,11 @@
   <script defer src="data/excluded.js"></script>
   <script defer src="data/pictos_howto.js"></script>
   <script defer src="data/weapon_howto.js"></script>
+  <script defer src="data/collectible_locations.js"></script>
   <script defer src="data/item_details.js"></script>
   <script defer src="js/locations.js"></script>
   <script defer src="js/app.js"></script>
+  <script defer src="js/desktop.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Lewati ke isi</a>
@@ -85,9 +88,13 @@
           </div>
           <p class="section-aside" id="catalogStamp">Katalog collectible tervalidasi</p>
         </div>
+        <div class="overall-progress">
+          <div><p class="overall-label">Progres katalog terpetakan</p><strong id="overallValue">—</strong><p id="overallCount"></p></div>
+          <div class="overall-action"><progress id="overallProgress" value="0" max="646" aria-label="Progres katalog terpetakan"></progress><button class="button button-secondary button-small" id="exportProgressBtn" type="button">Unduh laporan semua kategori</button></div>
+        </div>
         <div class="totals-strip" id="totalsStrip"></div>
         <div class="category-grid" id="categoryGrid" aria-label="Progres per kategori"></div>
-        <p class="category-footnote">Angka total memakai ID collectible yang sudah dipetakan ke InventoryItems. Item unresolved ditampilkan terpisah dan tidak dipaksakan masuk ke penyebut.</p>
+        <p class="category-footnote">Total hanya menghitung ID terpetakan. Persentase ini bukan 100% penyelesaian game. Item quest dapat berubah setelah digunakan; sebagian kosmetik memerlukan edisi tertentu atau pilihan cerita. ID yang belum terverifikasi dan Tint tidak dihitung.</p>
       </section>
     </section>
 
@@ -149,9 +156,15 @@
                 <label class="location-select-field" for="locationCategoryFilter">
                   <span class="search-label">Kategori</span>
                   <select id="locationCategoryFilter">
-                    <option value="both">Weapon & Pictos</option>
+                    <option value="both">Semua kategori</option>
                     <option value="weapon">Weapon</option>
                     <option value="pictos">Pictos</option>
+                    <option value="haircut">Haircut</option>
+                    <option value="outfit">Outfit</option>
+                    <option value="journal">Journal</option>
+                    <option value="music_record">Music Record</option>
+                    <option value="quest_item">Quest Item</option>
+                    <option value="tint">Tint / Shape</option>
                   </select>
                 </label>
                 <label class="location-select-field" for="locationSort">
@@ -228,19 +241,19 @@
         </div>
         <div class="audit-grid">
           <article class="audit-card">
-            <div class="audit-card-head"><h3>ID tidak dikenal</h3><span class="audit-number" id="unknownCount">0</span></div>
-            <p>ID yang ditemukan di save tetapi tidak ada di katalog collectible maupun daftar pengecualian.</p>
+            <div class="audit-card-head"><h3>ID di luar katalog</h3><span class="audit-number" id="unknownCount">0</span></div>
+            <p>ID yang tidak ada di katalog atau daftar pengecualian. Label jenis merupakan dugaan berdasarkan pola nama ID, bukan validasi item.</p>
             <div class="audit-list" id="unknownList"></div>
           </article>
           <article class="audit-card">
-            <div class="audit-card-head"><h3>Item dengan ID belum ditemukan</h3><span class="audit-number" id="unresolvedCount">7</span></div>
+            <div class="audit-card-head"><h3>Item dengan ID belum ditemukan</h3><span class="audit-number" id="unresolvedCount">0</span></div>
             <p>Item tercatat pada checklist, tetapi ID internalnya belum dapat dipastikan.</p>
             <div class="audit-list" id="unresolvedList"></div>
           </article>
         </div>
 
         <details class="excluded-details">
-          <summary><span>Daftar definisi yang dikeluarkan</span><span class="summary-count" id="excludedCount">172 entri</span></summary>
+          <summary><span>Daftar definisi yang dikeluarkan</span><span class="summary-count" id="excludedCount">0 entri</span></summary>
           <div class="excluded-tools">
             <label for="excludedSearch">Cari ID atau alasan</label>
             <input id="excludedSearch" type="search" placeholder="Cari definisi yang dikeluarkan">
@@ -248,6 +261,12 @@
             <select id="excludedCategory">
               <option value="all">Semua kategori</option>
               <option value="pictos">Pictos</option>
+                    <option value="haircut">Haircut</option>
+                    <option value="outfit">Outfit</option>
+                    <option value="journal">Journal</option>
+                    <option value="music_record">Music Record</option>
+                    <option value="quest_item">Quest Item</option>
+                    <option value="tint">Tint / Shape</option>
               <option value="weapon">Weapon</option>
               <option value="haircut">Haircut</option>
               <option value="outfit">Outfit</option>
@@ -279,7 +298,7 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-title">ARSIP EKSPEDISI · CATATAN PENGGEMAR</p>
+      <p class="footer-title">ARSIP EKSPEDISI · v0.3.2 PRE-RELEASE</p>
       <p>Proyek penggemar tidak resmi. Tidak berafiliasi dengan Sandfall Interactive atau Kepler Interactive. Clair Obscur: Expedition 33 adalah merek dagang pemiliknya.</p>
       <p class="footer-small">Aplikasi hanya membaca data save di browser. Tidak ada fitur untuk mengubah atau menyimpan ulang file save.</p>
     </div>
